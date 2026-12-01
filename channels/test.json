@@ -1,0 +1,29 @@
+{
+  "released": "2026-12-01",
+  "channel": "test",
+  "version": "0.1.137-rc2",
+  "tag": "v0.1.137-rc2",
+  "prerelease": true,
+  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-win-x64.zip",
+  "sha256": "8eccf2b363e8b38fd1e0bdf6521475714ba6e82b4c17e9ca3c0550d06958e52f",
+  "notes": "0.1.137-rc2 — Name reader keeps reading after a worker recycle or a silent tick; stalled capture restarts; retoggling the reader does not re-prompt; no stray Contacts window from the Data Streams pop-out; debug upload queue is hard-capped at 2 MB; Game.log tail survives an in-place rewrite; telemetry is sent in the shape the API accepts. This is a test build, not the stable release.",
+  "linux": {
+    "appimage": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.AppImage",
+      "sha256": "8a78c6a360133f7863f117a19a092bf774cc405c5d6d3a280cbd2dc79cd59b79",
+      "zsync": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.AppImage.zsync"
+    },
+    "deb": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.deb",
+      "sha256": "c0bdb2da45a54bd7eedb354807452444b90be22d65eab8ae9a292f5fb0a2a4ce"
+    },
+    "rpm": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.rpm",
+      "sha256": "1090a9f59db77d95e62f61653c4a75a7530daac74742989d1e9d8d5620a9b33a"
+    },
+    "tarball": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.tar.gz",
+      "sha256": "7f21182cb41b6944d1049ccf29eb48fe1658693a703a6604c7057786fe7d341e"
+    }
+  }
+}

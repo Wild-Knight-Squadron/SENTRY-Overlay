@@ -1,0 +1,24 @@
+{
+  "released": "2026-10-30",
+  "channel": "stable",
+  "version": "0.1.136",
+  "tag": "v0.1.136",
+  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-win-x64.zip",
+  "sha256": "eb8146b9a0cce5267de4cae7b6a63db39aaaefd229cb7f70398f8e1b13e2ad62",
+  "notes": "0.1.136 — The name reader no longer runs away with memory and CPU on wide screens, logging and debug uploads are lighter, contacts and caches stay bounded, and drawers free their memory when they close.",
+  "linux": {
+    "appimage": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.AppImage",
+      "sha256": "8934cc603cb797aa2e7f81161e898f0edda2643f9b7f58e98540d0c520931a76",
+      "zsync": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.AppImage.zsync"
+    },
+    "deb": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.deb",
+      "sha256": "27fc15066d287186e1171892d9ce2ecabf44bfa054747af02eb1c281cfe23f90"
+    },
+    "tarball": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.tar.gz",
+      "sha256": "477a80989345bc0112365a9acc0a68cf066591bed73c229fdcc95751c731a928"
+    }
+  }
+}

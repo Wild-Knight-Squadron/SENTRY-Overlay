@@ -1,0 +1,12 @@
+# Compiled releases are GitHub Release assets, never git commits.
+*.AppImage
+*.AppImage.zsync
+*.deb
+*.rpm
+*.tar.gz
+*.zip
+*.exe
+*.msi
+node_modules/
+src/
+dist/
