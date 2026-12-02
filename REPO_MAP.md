@@ -21,9 +21,9 @@ Compiled SENTRY Overlay builds only. This repo has **no application source** and
 ## Channels
 
 | Channel | Type | Access |
-|---------|------|--------|
-| **Stable** | GitHub Release (not prerelease). `gh release list --limit 1` shows the latest stable. | [Latest release](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/latest) |
-| **Test** | GitHub Prerelease | [Preleases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases) |
+|---------|------|---------|
+| **Stable** | GitHub Release (not prerelease). `gh release list --limit 1` shows the latest stable. | Latest release page on GitHub. |
+| **Test** | GitHub Prerelease | Preleases page on GitHub. |
 
 ## Testing / Build
 
@@ -31,7 +31,7 @@ No test commands exist in this repo — it contains only pre-built binaries (App
 
 ## Releases
 
-Binaries are attached to [GitHub Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases), not committed to git. Each release provides a `SHA256SUMS` file for verification.
+Binaries are attached to GitHub Releases, not committed to git. Each release provides a `SHA256SUMS` file for verification.
 
 Current stable version: **0.1.136**. Current test version: **0.1.137-rc2**.
 
@@ -39,7 +39,16 @@ Current stable version: **0.1.136**. Current test version: **0.1.137-rc2**.
 
 No CI workflow file present. Releases are created manually and uploaded via the GitHub web UI or `gh release` CLI.
 
-## External references
+## Conventions
 
-- Source repo: `Wild-Knight-Squadron/SENTRY-Overlay-Source` (builds happen there).
-- Product docs: [SENTRY Overlay](https://sentry.wildknightsquadron.com/overlay.html)
+- This repo is **build outputs only**. No source code, no source history.
+- Release manifests in `channels/` use JSON with version, checksums, and update notes.
+- AUR PKGBUILD files are draft and not published on the AUR.
+- Use the source repo (`SENTRY-Overlay-Source`) for any source-level changes, builds, or commits.
+
+## Do-not-touch
+
+- **Never modify binaries** in this repo directly. Rebuild from the source repo instead.
+- **Do not commit** source files, intermediate build products, or large archives.
+- **Do not add** CI automation; releases are manual.
+- **Do not edit** AUR PKGBUILD files for publication without review by the build owner.
