@@ -1,7 +1,7 @@
 # SENTRY-Overlay / REPO_MAP.md
 
-**Project:** `SENTRY-Overlay` — Compiled Electron desktop overlay builds (binaries, manifests, AUR packaging). No application source; source lives in [SENTRY-Overlay-Source](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay-Source).
-**GitHub:** `Wild-Knight-Squadron/SENTRY-Overlay` · **Branch:** `main` · **Clone:** `https://github.com/Wild-Knight-Squadron/SENTRY-Overlay.git`
+**Project:** `SENTRY-Overlay` — Compiled Electron desktop overlay builds (binaries, manifests, AUR packaging). No application source; source lives in SENTRY-Overlay-Source.
+**GitHub:** `Wild-Knight-Squadron/SENTRY-Overlay` · **Branch:** `main` · **Clone:** `SENTRY-Overlay.git`
 
 ## Layout
 
@@ -22,7 +22,7 @@ No test commands. This repository contains only pre-built binaries (AppImage, de
 
 ## Conventions
 
-- Compiled releases only. Source code lives in the separate [SENTRY-Overlay-Source](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay-Source) repository.
+- Compiled releases only. Source code lives in the separate SENTRY-Overlay-Source repository.
 - Manifest files (`channels/*.json`) carry the channel name, version, release tag, download URL, SHA-256 hash, and human-readable release notes.
 - Linux formats: AppImage, deb, rpm, tar.gz; Windows: zip. Each release includes a `SHA256SUMS` file for verification (`sha256sum -c SHA256SUMS`).
 - AUR packages are draft PKGBUILDs, not yet published to the Arch User Repository.
