@@ -16,7 +16,7 @@
 | `packaging/aur/sentry-overlay-bin/PKGBUILD` | AUR build file | Draft stable AUR build (not published). |
 | `packaging/aur/sentry-overlay-test-bin/PKGBUILD` | AUR build file | Draft test AUR build (not published). |
 
-## Testing
+## How to run tests
 
 No test commands. This repository contains only pre-built binaries (AppImage, deb, rpm, tar.gz, zip) and release manifests. Binaries are attached to GitHub Releases, not committed to git. Runners that would execute compiled code require the binary itself — not feasible here.
 
