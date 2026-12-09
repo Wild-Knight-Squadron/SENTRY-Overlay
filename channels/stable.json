@@ -1,24 +1,27 @@
 {
-  "released": "2026-10-30",
+  "released": "2026-12-08",
   "channel": "stable",
-  "version": "0.1.136",
-  "tag": "v0.1.136",
-  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-win-x64.zip",
-  "sha256": "eb8146b9a0cce5267de4cae7b6a63db39aaaefd229cb7f70398f8e1b13e2ad62",
-  "notes": "0.1.136 — The name reader no longer runs away with memory and CPU on wide screens, logging and debug uploads are lighter, contacts and caches stay bounded, and drawers free their memory when they close.",
+  "version": "0.1.137",
+  "tag": "v0.1.137",
+  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137/sentry-overlay-0.1.137-win-x64.zip",
+  "sha256": "341016ac2b75402ab15649e1c42d46563fa6ac5419c7ee84c271e9e500a1ea54",
+  "notes": "0.1.137 — The control panel and the in-game overlay are now separate, the overlay follows the Star Citizen window, widgets can be arranged and are saved per screen, ship names are worked out by the Overlay, and the name reader is steadier.",
   "linux": {
     "appimage": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.AppImage",
-      "sha256": "8934cc603cb797aa2e7f81161e898f0edda2643f9b7f58e98540d0c520931a76",
-      "zsync": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.AppImage.zsync"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137/sentry-overlay-0.1.137-linux-x64.AppImage",
+      "sha256": "435de227524ac218411af8833f412ec58bdfab4314b1261594d0c8ffa26d5e05"
     },
     "deb": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.deb",
-      "sha256": "27fc15066d287186e1171892d9ce2ecabf44bfa054747af02eb1c281cfe23f90"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137/sentry-overlay-0.1.137-linux-x64.deb",
+      "sha256": "efe85686c5ffb5ccf30ead7331fc6fd0cf6ccafa846de1bbd850a7a21ec8c5af"
+    },
+    "rpm": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137/sentry-overlay-0.1.137-linux-x64.rpm",
+      "sha256": "0614bf128bc1b35789a8bfbf868d9cc28b6d23b3d80e0be2fe34e3248d09da13"
     },
     "tarball": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.136/sentry-overlay-0.1.136-linux-x64.tar.gz",
-      "sha256": "477a80989345bc0112365a9acc0a68cf066591bed73c229fdcc95751c731a928"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137/sentry-overlay-0.1.137-linux-x64.tar.gz",
+      "sha256": "0ca34177c2a35dde96427e84c9b6d8f58e99ebae8987048771fc725b3870babd"
     }
   }
 }

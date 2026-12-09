@@ -8,7 +8,7 @@ Download and product docs: [SENTRY Overlay](https://sentry.wildknightsquadron.co
 
 | Channel | Who it is for | How it is published |
 | --- | --- | --- |
-| **Stable** | Everyday use | A GitHub Release that is not marked prerelease. GitHub's "latest" release is always stable. Current stable is **0.1.136**. |
+| **Stable** | Everyday use | A GitHub Release that is not marked prerelease. GitHub's "latest" release is always stable. Current stable is **0.1.137**. |
 | **Test** | Trying a release candidate | A GitHub *prerelease*. These are never marked as the latest/stable release. Current test build is **0.1.137-rc2**. |
 
 Manifests for each channel (URLs, SHA-256, notes) live in [`channels/stable.json`](channels/stable.json) and [`channels/test.json`](channels/test.json). Binaries are attached to [Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases), not committed to git.
@@ -41,7 +41,7 @@ Shelly can follow this repository's GitHub Releases.
 
 If you also use Overlay's own in-app updater, keep Shelly's metadata in sync after an in-app update (Shelly's AppImage sync).
 
-AppImage `.zsync` files are attached to each release for tools that use them. The AppImages in 0.1.136 and 0.1.137-rc2 do not yet have update information embedded inside the image; a later build can add `gh-releases-zsync` without changing this release layout.
+AppImage `.zsync` files are attached to releases for tools that use them (0.1.137 has none; verify it with SHA256SUMS). The AppImages in 0.1.136, 0.1.137-rc2 and 0.1.137 do not yet have update information embedded inside the image; a later build can add `gh-releases-zsync` without changing this release layout.
 
 ### AUR (not published yet)
 
