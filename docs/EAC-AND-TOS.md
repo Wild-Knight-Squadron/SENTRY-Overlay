@@ -32,7 +32,7 @@ We cannot know how Easy Anti-Cheat or Cloud Imperium treat any tool, now or afte
 
 The Overlay has an optional **Game telemetry** reader. It is **off by default**.
 
-- It is **read-only** and **decode-only**: it connects only to Star Citizen's own local telemetry service on your own computer (loopback-only) and reads the telemetry stream the game provides. It never sends commands to the game and never triggers any game action.
+- It is **read-only** and **decode-only**: it connects only to Star Citizen's own local telemetry service on your own computer (local-only) and reads the telemetry stream the game provides. It never sends commands to the game and never triggers any game action.
 - It works only if you switch Star Citizen's telemetry service on yourself in the game's settings. The Overlay never changes any game setting for you.
 - Everything it reads stays on your computer. It is never shared, uploaded, or streamed to any server, computer, or other player.
 - Turning it off closes the local connection; nothing keeps reading in the background.

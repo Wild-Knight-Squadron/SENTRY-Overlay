@@ -2,7 +2,7 @@
 
 ## Install (Windows)
 
-1. Download `sentry-overlay-0.1.113-win-x64.zip` from https://sentry.wildknightsquadron.com/overlay.html
+1. Download the Windows zip (`sentry-overlay-<version>-win-x64.zip`) from https://sentry.wildknightsquadron.com/overlay.html, or from the [GitHub Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases) page. The stable release is 0.1.137; 0.1.138 is a pre-release for testing.
 2. Unzip to a folder you control (for example `Documents\SENTRY Overlay`).
 3. Run `SENTRY Overlay.exe`.
 4. Windows SmartScreen may warn on the first launch of an unsigned build. Choose **More info → Run anyway** only if you downloaded it from sentry.wildknightsquadron.com.
@@ -11,7 +11,7 @@ There is no installer and nothing is written into Star Citizen.
 
 ## Install (Linux)
 
-1. Download `sentry-overlay-0.1.97-linux-x64.AppImage` (or the `.deb` / `.rpm` / tarball) from the Overlay page, or install from the apt/dnf/zypper/AUR channels in `docs/LINUX.md`.
+1. Download the Linux AppImage (`sentry-overlay-<version>-linux-x64.AppImage`) (or the `.deb` / `.rpm` / tarball) from the Overlay page, or install from the apt/dnf/zypper/AUR channels in `docs/LINUX.md`.
 2. `chmod +x` the AppImage and run it. Package installs provide `sentry-overlay` on `PATH`.
 3. Classic Overlay works: contacts, search, settings, feed, login/NAVCOM-ID. Drag the title bar / HUD chrome to move frameless windows.
 4. **The in-game grid overlay** is toggled from **Overlay: Enabled / Disabled** on the main window (also in Options). On Windows it follows the Star Citizen window. On Linux it follows the game window when window detection is available; otherwise it uses a chosen monitor (or the primary display) and Options says so. In play mode it is always click-through. The main Overlay window is always opaque and clickable. If the config mode hotkey is not available, use Options → **Overlay Configuration** → **Turn config mode on**.
@@ -107,6 +107,17 @@ The info block sits to the right of the name, or to the left if there is no room
 
 In config mode the overlay also draws four sample names so you can see the current settings before a real tag appears: SynthPilotA (Global chat), SynthPilotB (Party), SynthTarget (Target), SynthNearby (Nearby names). A type that is off (or Show name tags off) is dimmed with **off**. Samples are made up, never stored, and never sent. Play mode has no samples; real tags still draw in config mode.
 
+## Update channel (0.1.138)
+
+Options → Account & Updates → **Update channel**.
+
+- **Stable (default)** offers the newest verified full release. Pre-release builds are never offered on Stable.
+- **Testing (pre-release builds)** also offers GitHub pre-releases, such as 0.1.138.
+- Switching from Testing back to Stable offers the newest stable build. If that is a lower version than the one installed, it is only installed after you confirm the downgrade.
+- Every update is checked against its published SHA-256 before it is applied.
+
+Builds that are older than 0.1.138 do not have this setting. To try a pre-release from an older build, download it from the GitHub Releases page.
+
 ## Release picker
 
 Options → Account & Updates → **Release**.
@@ -143,6 +154,7 @@ Options → Account & Updates → **Factory default**. The hint: **Erases all Ov
 
 1. Set Star Citizen to **borderless windowed**.
 2. Open Settings → Enable name reader.
+   - 0.1.138: Settings → **Name reader engine** chooses **IRIS (default)** or **Tesseract (fallback)**. The change applies while the reader is running. If IRIS cannot start, the reader uses Tesseract for that session.
 3. Choose the Star Citizen window in **Capture source**.
 4. Tags appear near detected text. Which types draw is set in Options → **Overlay Configuration**; see Name tags for the fields each type shows. Sign in with NAVCOM-ID to use the name reader; intel tags and reputation on a tag need that sign-in. Nothing shown on a tag is sent anywhere.
 5. Contacts opens as its own overlay (default when the reader starts). It lists last-seen handles, main org, reputation, tags, and notes. Add typed filters (dates are before/after/between; reputation is over/under/equal). Fall-off drops a name after it has not been seen for the chosen time. Right-click a player or ship: **Ignore** hides it until Overlay restarts; **Pin** / **Unpin** keeps it at the top of the sort; **Make Note** (signed in) writes a SENTRY intel note; **Add debug notes** stores your feedback plus matching Game.log lines and reader crops to go out with **Upload Game.log**. Crops can show other players' names and chat; you can preview each crop and remove any you do not want to send.
@@ -156,13 +168,17 @@ Scanning slows down on its own when the captured window is not in front or the p
 
 Options → Account → Sign in with NAVCOM-ID. The popup opens **navcom.ai** (NAVCOM-ID), not SENTRY-Web. On Windows, Discord authorization stays in that Overlay window (web Discord). On Linux, Overlay opens Discord authorize in your system browser and shows “Continue in your browser…” in the popup (OAuth returns via `sentry-overlay://`). Overlay blocks the Discord app handoff so the popup can finish in seconds instead of waiting on Discord’s open-app interstitial. After you approve SENTRY, Overlay keeps you signed in across restarts until you sign out. Briefs, search rows, and name-reader tags can then show your private reputation and note counts. Public SENTRY data does not require sign-in.
 
+## Signing out
+
+Sign out from Options → Account. Signing out clears the name tags from the in-game overlay and deletes the local citizen and org lookup caches for that account. Public SENTRY data can still be searched while signed out.
+
 ## Game.log
 
 Settings can **Upload Game.log** (signed in). Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
 
 ## Updates
 
-- The overlay checks for a new build on startup and every 15 minutes.
+- The overlay checks for a new build on startup and every 15 minutes, on the **Update channel** you chose (see above).
 - Settings → **Check for updates** runs a check immediately. If you are current, the note in Settings clears on its own.
 - A green banner appears **only** when a newer version is published. **Install and restart** applies it after verifying the SHA-256 from the SENTRY site (Windows zip and Linux AppImage). Debian/RPM/AUR installs show the package-manager command instead; tarball installs show a download link.
 - 0.1.0 does not contain the updater — install 0.1.1 from the Overlay page once.
@@ -259,7 +275,7 @@ clears that type from the local upload queue.
 
 **Opt-in defaults.** The name reader is off by default, and the optional local Star Citizen telemetry reader is off by default. Nothing is read by either one until you turn it on.
 
-**Local Star Citizen telemetry (0.1.138).** Options > Game telemetry can turn on a read-only reader for Star Citizen's local telemetry stream. It is off by default. When you turn it on, it reads that stream only on your own computer (loopback-only), and only if you have switched the telemetry service on in Star Citizen yourself. It only reads and decodes the stream; it never triggers game actions. What it reads is used only to show your ship and local warnings on your own screen. It is never shared, uploaded, or streamed to any server, computer, or other player.
+**Local Star Citizen telemetry (0.1.138).** Options > Game telemetry can turn on a read-only reader for Star Citizen's local telemetry stream. It is off by default. When you turn it on, it reads that stream only on your own computer (local-only), and only if you have switched the telemetry service on in Star Citizen yourself. It only reads and decodes the stream; it never triggers game actions. What it reads is used only to show your ship and local warnings on your own screen. It is never shared, uploaded, or streamed to any server, computer, or other player.
 
 ## Lookup cache and archived Game.logs (0.1.125)
 

@@ -19,3 +19,25 @@ contribution or have the right to submit it under the project's license.
 
 If a contribution contains code from another project, name that project's license in the
 pull request so the maintainers can check compatibility.
+
+## Developer quick start
+
+New contributors, including anyone working on the user interface, should start with
+`docs/ARCHITECTURE.md`. It maps the Electron main process (`src/main/`) and the UI
+(`src/renderer/`), explains how the control panel, Options, and in-game overlay windows
+talk to the main process through the preload bridge, lists the HTML, CSS, and JavaScript
+entry points for UI work, and links the public SENTRY API documentation and the
+NAVCOM-ID sign-in flow the Overlay uses.
+
+```bash
+npm install                          # install dependencies (npm ci for an exact lockfile install)
+npm start                            # run the Overlay locally
+npm test                             # run every scripts/test_*.js file
+node scripts/license-headers.js --check .   # every source file carries its GPL-3.0-only header
+node scripts/gen-notice.js --check   # NOTICE matches the third-party license table
+```
+
+The project has no separate lint script; `npm test` includes syntax checks for the
+renderer files. Planned work is listed in `docs/ROADMAP.md`. Please open an issue before
+starting a large change, and keep UI changes consistent with the control panel /
+in-game overlay split described in `docs/ui-split.md`.
