@@ -1,13 +1,10 @@
 # BUILD.md — rebuilding the shipped binary from the source tarball
 
-This document is the single rebuild reference for SENTRY Overlay 0.1.137. Anyone holding the
+This document is the single rebuild reference for SENTRY Overlay 0.1.138. Anyone holding the
 source tarball (`sentry-overlay-<version>-source.tar.gz`, produced by
 `scripts/make-source-tarball.sh <tag>`) must be able to reproduce the shipped binary from it.
 The source tarball contains no `.git` directory and no `node_modules`; everything below works
 from the extracted tree.
-
-Stacked-PR note: this branch is stacked on the source-tarball/build-info work (draft PR #113);
-the `build:iris-wasm` script it references lands with the IRIS wasm port tickets.
 
 ## Toolchain (pinned versions)
 

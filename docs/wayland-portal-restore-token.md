@@ -1,4 +1,4 @@
-# Portal restore token (persist_mode) investigation - ticket 1070
+# Portal restore token (persist_mode) investigation
 
 Question from the ticket: can Electron 31 / Chromium reuse an xdg-desktop-portal
 restore token (persist_mode) within or across runs, so the share dialog stops

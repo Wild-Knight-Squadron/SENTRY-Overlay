@@ -20,7 +20,7 @@ The Linux pack host needs `fakeroot`, `dpkg-deb`, and `rpmbuild`. electron-build
 
 Windows zip artifact name, `pack:win` flags (`CSC_IDENTITY_AUTO_DISCOVERY=false`, zip x64), and the top-level `overlay-latest.json` Windows fields stay unchanged.
 
-Linux packages install as `sentry-overlay`. Deb/rpm land in `[PATH] Overlay` with `/usr/bin/sentry-overlay`. The `.desktop` file registers `x-scheme-handler/sentry-overlay` and hicolor icons. AUR `sentry-overlay-bin` installs the tarball under `[PATH]
+Linux packages install as `sentry-overlay`. Deb/rpm land in `/opt/SENTRY Overlay` with `/usr/bin/sentry-overlay`. The `.desktop` file registers `x-scheme-handler/sentry-overlay` and hicolor icons. AUR `sentry-overlay-bin` installs the tarball under `/opt/sentry-overlay`.
 
 A build-time `resources/install-type` marker is written per target when possible (`afterPack`, deb/rpm `afterInstall`, AUR `package()`). At runtime a `deb`/`rpm`/`aur` marker always wins (self-update never runs for package-managed installs), then `APPIMAGE`, then any other marker, then `dpkg -S` / `rpm -qf` on the executable.
 
@@ -33,7 +33,7 @@ sudo mkdir -p /usr/share/keyrings
 curl -fsSL https://sentry.wildknightsquadron.com/repo/sentry-overlay.gpg \
   | sudo tee /usr/share/keyrings/sentry-overlay.gpg >/dev/null
 curl -fsSL https://sentry.wildknightsquadron.com/repo/sentry-overlay.sources \
-  | sudo tee [PATH] >/dev/null
+  | sudo tee /etc/apt/sources.list.d/sentry-overlay.sources >/dev/null
 sudo apt update
 sudo apt install sentry-overlay
 ```
@@ -46,7 +46,7 @@ When building the apt or rpm repo trees, `packaging/repo/build-apt-repo.sh` and 
 
 ```bash
 sudo rpm --import https://sentry.wildknightsquadron.com/repo/sentry-overlay.asc
-sudo curl -fsSL -o [PATH] https://sentry.wildknightsquadron.com/repo/sentry-overlay.repo
+sudo curl -fsSL -o /etc/yum.repos.d/sentry-overlay.repo https://sentry.wildknightsquadron.com/repo/sentry-overlay.repo
 sudo dnf install sentry-overlay
 ```
 
@@ -86,9 +86,9 @@ chmod +x sentry-overlay-*-linux-x64.AppImage
 ### Tarball
 
 ```bash
-mkdir -p [PATH]
-tar --strip-components=1 -xf sentry-overlay-*-linux-x64.tar.gz -C [PATH]
-ln -s [PATH] /usr/bin/sentry-overlay
+mkdir -p /opt/sentry-overlay
+tar --strip-components=1 -xf sentry-overlay-*-linux-x64.tar.gz -C /opt/sentry-overlay
+ln -s /opt/sentry-overlay/sentry-overlay /usr/bin/sentry-overlay
 ```
 
 Star Citizen exclusive-fullscreen overlay attach remains Windows-only. On Linux the in-game overlay is supported: it follows the game window on X11/XWayland (including Wine/Proton) when X11 tools are available, and otherwise paints over a chosen monitor. See the always-on-top section below.
@@ -154,10 +154,10 @@ Wine/Proton HWND attach is **not** implemented. The game overlay can be enabled 
 - NAVCOM-ID login is an unparented BrowserWindow (`show: false` until `ready-to-show`). Do not parent it to Overlay on Wayland (blank popup + crash).
 - NAVCOM-ID Discord sign-in: never empty `discord:` 204 (0.1.88). Do not `loadURL` the main login window on every `discord:` iframe probe (0.1.89 blank titled Discord). Prefer inert stub + guarded https recovery; `backgroundThrottling: false`.
 - **0.1.91 Linux Discord OAuth (superseded):** Do not show Discord inside the Overlay BrowserWindow. 0.1.91 `openExternal`’d only the Discord authorize URL after Overlay had already started NAVCOM in-partition; Firefox then failed the Discord security check.
-- **0.1.92+ Linux NAVCOM-ID:** Overlay never loads `/oauth/login` in Electron. Sign-in opens the system browser at sentry-api `/oauth/login?client=overlay&handoff=&hc=&port=`, listens on `127.0.0.1:<port>/done`, and polls `POST /api/v1/auth/handoff`. Overlay shows “Continue in your browser…” with Cancel and Open browser again. Windows uses the same handoff since 0.1.97.
+- **0.1.92+ Linux NAVCOM-ID:** Overlay never loads `/oauth/login` in Electron. Sign-in opens the system browser at sentry-api `/oauth/login?client=overlay&handoff=&hc=&port=`, listens on a local port on your own computer (`/done`), and polls `POST /api/v1/auth/handoff`. Overlay shows “Continue in your browser…” with Cancel and Open browser again. Windows uses the same handoff since 0.1.97.
 - Do **not** set `ELECTRON_OZONE_PLATFORM_HINT` as a forced default without an explicit go-ahead.
 
-### Always-on-top in-game overlay on Plasma / Wayland (spike, ticket 1039)
+### Always-on-top in-game overlay on Plasma / Wayland (spike)
 
 Goal: show the in-game overlay on Linux like the Windows and Discord overlays
 (always on top of the game, click-through in play, input only in interact
@@ -244,9 +244,9 @@ XWayland window), borderless windowed, ultrawide 3440x1440.
   surface, not worth it while the XWayland path works. KDE does not use wlr
   anyway.
 
-### Implementation (ticket 1040): the chosen approach, wired
+### Implementation: the chosen approach, wired
 
-The #1039 approach is implemented as the Linux overlay window policy:
+The approach chosen in the spike is implemented as the Linux overlay window policy:
 
 - **Always on top.** `applyHudLayerChrome` asks the policy for the z-order
   call (`linuxOverlayZOrderCall`): the HUD layer always requests
@@ -275,7 +275,7 @@ The #1039 approach is implemented as the Linux overlay window policy:
   the overlay runs under XWayland and asks for screen-saver-level
   always-on-top, and that whether KWin keeps it above a borderless
   Proton window is not verified yet. When window tracking is unavailable
-  the report names the monitor the overlay paints over (the ticket 1003
+  the report names the monitor the overlay paints over (the earlier monitor-note
   wording), so the monitor note is never lost. The report is carried in the
   settings payload (`hudSessionReport`) and recomputed on every settings
   broadcast.
@@ -298,5 +298,5 @@ not verifiable in this Linux CI environment):
    restart on a Wayland session: confirm the spike log lines appear (detection,
    stacking re-apply) and the overlay still stays above the borderless game.
 5. Game minimize/restore: the overlay hides while waiting and returns on
-   re-attach (ticket 1004 behavior, unchanged).
+   re-attach (existing behavior, unchanged).
 

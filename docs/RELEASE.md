@@ -1,5 +1,16 @@
 # Overlay release batching
 
+## Release channels and GitHub Releases
+
+SENTRY Overlay releases are published as GitHub Releases in this repository.
+
+- A **full release** is marked Latest on GitHub. The **Stable** update channel (the default) follows the newest full release.
+- A **pre-release** is marked as a pre-release on GitHub, so the previous full release stays Latest. The **Testing** update channel also follows pre-releases.
+- `channels/stable.json` and `channels/test.json` in this repository record which version each channel points to. Update them together with the release.
+- Every release publishes the Windows zip, the Linux AppImage, `.deb`, `.rpm`, and `.tar.gz`, the source tarball, and `SHA256SUMS`.
+- Every download is checked against its SHA-256 before the Overlay installs it.
+
+
 When shipping a SENTRY Overlay update, fold every open overlay bug and feature ticket into that version. Do not publish a zip that only contains one ticket if other overlay tickets are still pending.
 
 Ship the batch when:

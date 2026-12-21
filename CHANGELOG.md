@@ -4,10 +4,11 @@
 
 - **Open source under GPL-3.0-only.** The Overlay source is licensed under the GNU General Public License v3.0 only (`LICENSE`), with the license named in `package.json`, license headers on source files, `docs/THIRD-PARTY-NOTICES.md` listing the third-party components and their licenses, and a `CONTRIBUTING.md` for contributors.
 - **IRIS 2.2 name reader is the default (test release).** This build reads names with the IRIS 2.2 reader by default so it can be tested in real play. Settings → **Name reader engine** switches between **IRIS (default)** and **Tesseract (fallback)**; the change applies while the reader is running. If IRIS cannot start, the reader falls back to Tesseract for that session.
+- **Update channel.** Settings → Account & Updates → **Update channel** chooses **Stable (default)**, which follows the newest verified full release, or **Testing (pre-release builds)**, which also follows GitHub pre-releases. Switching back to Stable asks for confirmation before installing a lower version. 0.1.138 itself is published as a GitHub pre-release; 0.1.137 stays the latest stable release.
 - **Redesigned Options and Overlay Configuration.** Options is reorganized into clear sections, and the Overlay Configuration window and tab share one panel for the in-game overlay, its widgets, and the name tag settings.
-- **Local-only Star Citizen telemetry.** Optional telemetry (off by default) reads Star Citizen's own local telemetry stream on your computer (loopback-only) to show your ship and local warnings. It is read-only and stays on your computer: it is never shared, uploaded, or streamed to any server, computer, or other player.
+- **Local-only Star Citizen telemetry.** Optional telemetry (off by default) reads Star Citizen's own local telemetry stream on your computer (local-only) to show your ship and local warnings. It is read-only and stays on your computer: it is never shared, uploaded, or streamed to any server, computer, or other player.
 - **Playtest bug fixes.** Fixes from playtesting: the leftover **Interact** button is removed from the Contacts overlay; on Linux/Wayland the name reader no longer opens the screen-share dialog while Star Citizen is closed, and does not reopen it when the capture ends after the game has closed; the config mode hotkey works on Linux/Wayland through the desktop shortcut portal; the in-game overlay follows the game window on Linux; the Data flow pop-out shows your current settings and shares and stays in sync; the Kill feed row is removed from the Data flow diagram; and inputs are grouped by the org that shares them.
-- **Name tag privacy and labels.** Signing out clears the name tags from the screen. Org activity lines on a tag name the org they belong to and use neutral styling. The usage docs and Settings note that sign-in is required for intel tags and reputation on a tag, and that nothing shown on a tag is sent anywhere.
+- **Name tag privacy and labels.** Signing out clears the name tags from the screen and clears the local lookup caches. Org activity lines on a tag name the org they belong to and use neutral styling. The usage docs and Settings note that sign-in is required for intel tags and reputation on a tag, and that nothing shown on a tag is sent anywhere.
 
 - **Config mode.** While the in-game overlay is on, config mode is the only way to edit it. Widgets become 20% more opaque (saved opacity times 1.2, capped at fully opaque; the saved value is not changed). An 8 px grid appears, and a small **Config mode** badge is shown. Play mode hides the grid and the badge, lowers widget opacity back, and never captures the mouse. Turn config mode on with **Ctrl+Shift+S** (remappable) or with **Turn config mode on** on the Options **Overlay Configuration** tab. Press the hotkey again, press Esc, or click **Done** to return to play. The overlay must be enabled first; disabling it forces play mode.
 - **Play is always click-through; the overlay stays on top while it is on.** There is no click-through option. **Keep overlay on top** (on by default) can be changed only while the overlay is enabled and config mode is on; the hint is **Turn on config mode to change this**. That switch is separate from the control panel’s own Keep on top / Pin setting.
@@ -269,7 +270,7 @@
 
 ## 0.1.100 — 2026-10-13
 
-- **One sign-in method at a time.** The browser path and the code path no longer run together in one window. Choosing **Sign in with a code instead** stops the browser handoff poller and closes the loopback, so a browser tab that finishes on its own can no longer close the window or sign you in behind the code. **Open browser again** restarts the browser path and stops the code poller. The system browser opens only on the browser path.
+- **One sign-in method at a time.** The browser path and the code path no longer run together in one window. Choosing **Sign in with a code instead** stops the browser handoff poller and closes the local sign-in listener, so a browser tab that finishes on its own can no longer close the window or sign you in behind the code. **Open browser again** restarts the browser path and stops the code poller. The system browser opens only on the browser path.
 - **Code with no wait.** A device code is fetched in the background as soon as the sign-in window opens and refreshed automatically before it gets stale (about 60 s), so the code shows instantly.
 - **No false "failed".** Network errors, 499/5xx and rate limits on code start are retried quietly with backoff ("Getting a code…"). Only a real decline or expiry is shown as final.
 - **Pickup retries.** The final token exchange retries 429/5xx/network errors with backoff (honouring Retry-After) instead of closing the window; a real failure keeps the window open with the error.
@@ -278,7 +279,7 @@
 
 ## 0.1.99 — 2026-10-11
 
-- **One-window NAVCOM-ID sign-in.** Sign in still opens your system browser exactly once (no Overlay popup, no embedded Discord page), but NAVCOM-ID now goes straight to Discord instead of showing its own "Sign in with Discord" page first. Click **Authorize** on Discord and the tab lands on a "You're signed in" page you can close. The return path is unchanged and follows RFC 8252: a one-time `127.0.0.1:<random port>/done` loopback with a one-time code, the in-memory handoff secret (only its hash travels), and NAVCOM-ID authorization code + PKCE with state/nonce checks on the server. NAVCOM-ID's own page now shows only for errors, blocked accounts, or when an app asks for a choice. Older Overlays (0.1.97/0.1.98) get the direct-to-Discord step too because it is decided on the server.
+- **One-window NAVCOM-ID sign-in.** Sign in still opens your system browser exactly once (no Overlay popup, no embedded Discord page), but NAVCOM-ID now goes straight to Discord instead of showing its own "Sign in with Discord" page first. Click **Authorize** on Discord and the tab lands on a "You're signed in" page you can close. The return path is unchanged and follows RFC 8252: a one-time local return address on your own computer (`/done`, random port) with a one-time code, the in-memory handoff secret (only its hash travels), and NAVCOM-ID authorization code + PKCE with state/nonce checks on the server. NAVCOM-ID's own page now shows only for errors, blocked accounts, or when an app asks for a choice. Older Overlays (0.1.97/0.1.98) get the direct-to-Discord step too because it is decided on the server.
 - **Sign in with a code instead (device-code fallback, RFC 8628 style).** The "Continue in your browser…" window has a new **Sign in with a code instead** button for when the browser on this PC can't finish sign-in. Overlay shows a short code (like `BCDF-GHJK`) and `navcom.ai/device`; open that on your phone or any browser, sign in with Discord, enter the code, and approve. Overlay checks every few seconds and signs in when you approve. Codes last about 10 minutes, work once, and all limits (code entry attempts, polling speed, brute-force lockout, blocked accounts) are enforced by NAVCOM-ID and SENTRY-API, not the Overlay. Overlay only shows `https://navcom.ai` addresses and never logs the poll token or pickup. New `src/main/device-login.js`, tested by `scripts/test_device_login.js`.
 
 ## 0.1.98 — 2026-10-10
@@ -292,7 +293,7 @@
 
 ## 0.1.97 — 2026-10-10
 
-- **Windows NAVCOM-ID sign-in opens in your system browser (fixes blank Discord popup).** Windows now uses the same secure handoff as Linux 0.1.92+: Overlay opens sentry-api `/oauth/login?client=overlay&handoff=&hc=&port=` in the default browser, listens on `127.0.0.1:<port>/done`, and polls `POST /api/v1/auth/handoff`. Only the hash of the in-memory secret is in the URL; the loopback one-time code, NAVCOM-ID PKCE, and Discord state checks are unchanged, and no tokens travel in URLs. Overlay shows "Continue in your browser…" with Cancel and Open browser again. 0.1.82–0.1.96 rendered Discord OAuth inside the Overlay login window, where the Discord page could stay blank and never return to NAVCOM-ID.
+- **Windows NAVCOM-ID sign-in opens in your system browser (fixes blank Discord popup).** Windows now uses the same secure handoff as Linux 0.1.92+: Overlay opens sentry-api `/oauth/login?client=overlay&handoff=&hc=&port=` in the default browser, listens on a local port on your own computer (`/done`), and polls `POST /api/v1/auth/handoff`. Only the hash of the in-memory secret is in the URL; the local one-time code, NAVCOM-ID PKCE, and Discord state checks are unchanged, and no tokens travel in URLs. Overlay shows "Continue in your browser…" with Cancel and Open browser again. 0.1.82–0.1.96 rendered Discord OAuth inside the Overlay login window, where the Discord page could stay blank and never return to NAVCOM-ID.
 
 ## 0.1.96 — 2026-10-08
 
@@ -304,7 +305,7 @@
 ## 0.1.95 — 2026-10-04
 
 - **Delete uploaded debug logs (Options → Contacts).** Next to **Send Game.log lines to SENTRY for parser debugging**, **Delete my uploaded debug logs** previews then permanently deletes that citizen's uploaded debug Game.log inbox and verbose-tail data via `GET` / `DELETE` `/api/v1/overlay/debug-logs`. 200 body is `{files_deleted, lines_deleted, bytes_deleted, held_kept, deleted_at}` (`deleted_at` is null on GET). Uses the existing Overlay user session (401 if signed out; API tokens that are not a user session are 403). 429 shows `Retry-After`. Confirm shows counts first. Deleting does not change the opt-in; if it is still on, Overlay suggests turning it off to stop future uploads. Same control on Windows and Linux.
-- **Client-side identity scrub on debug Game.log upload and stream.** Before verbose-tail, the one-time Game.log upload, or parsepack unknown samples leave the client, Overlay replaces Windows `[PATH]>\`, `%USERPROFILE%`, OneDrive home paths, Linux `[PATH]>/`, and Wine/Proton `drive_c/users/<name>` with `<user>`, and replaces the machine hostname and OS account name wherever they appear. Session IDs, bearer tokens, cookies, and API keys were already masked. Bare-word replacement of the account name / hostname skips generic names that are also Game.log words (`User`, `Player`, `deck`, `steamdeck`, …), names shorter than 3 characters, and your own in-game handle, so parsing and kill/login attribution keep working; paths are always scrubbed. Only log content (`lines`, `hits`, `skips`) is scrubbed in verbose-tail; the handle, shard and version metadata are sent unchanged. If the server keeps older uploads it cannot confirm as yours (`legacy_unverified_kept`), Overlay says so and points to support.
+- **Client-side identity scrub on debug Game.log upload and stream.** Before verbose-tail, the one-time Game.log upload, or parsepack unknown samples leave the client, Overlay replaces Windows user-profile paths, `%USERPROFILE%`, OneDrive home paths, Linux home paths, and Wine/Proton user paths with `<user>`, and replaces the machine hostname and OS account name wherever they appear. Session IDs, bearer tokens, cookies, and API keys were already masked. Bare-word replacement of the account name / hostname skips generic names that are also Game.log words (`User`, `Player`, `deck`, `steamdeck`, …), names shorter than 3 characters, and your own in-game handle, so parsing and kill/login attribution keep working; paths are always scrubbed. Only log content (`lines`, `hits`, `skips`) is scrubbed in verbose-tail; the handle, shard and version metadata are sent unchanged. If the server keeps older uploads it cannot confirm as yours (`legacy_unverified_kept`), Overlay says so and points to support.
 - **Share Groups are never shown as public.** SENTRY-API now shows a Share Group (and anything shared to it) only to its owner and members. Overlay copy follows: the "Public" visibility option is now **Members only**, "Public Share Groups you are in" is now **Share Groups you are in**, and chips say `members only`. The API value `visibility: "public"` is unchanged, so older Overlay builds keep working; they just still show the old wording.
 
 ## 0.1.94 — 2026-10-01
@@ -324,7 +325,7 @@
 
 ## 0.1.92 — 2026-09-26
 
-- Linux: **NAVCOM-ID sign-in is a system-browser handoff.** 0.1.91 opened only `discord.com/oauth2/authorize` via `shell.openExternal` after Overlay had already loaded `/oauth/login` → navcom.ai in partition `sentry-navcom-login`. The Discord state cookie stayed in Electron, so Firefox’s callback failed “Discord sign-in failed security check.” Even if it passed, sentry-api landed on `/oauth/done?pickup=` in Firefox and nothing reached Overlay (`sentry-overlay://` is not registered for plain AppImages on Plasma). Overlay now generates `handoff` / `secret` / `hc`, listens on `127.0.0.1:<ephemeral>/done`, `openExternal`s `/oauth/login?client=overlay&handoff=&hc=&port=`, and polls `POST /api/v1/auth/handoff` (202 pending / 200 pickup / 403). Loopback only triggers an immediate poll. Continue in your browser… has Cancel and Open browser again; timeout clears errors. Secret stays in memory. Windows in-window Discord path unchanged.
+- Linux: **NAVCOM-ID sign-in is a system-browser handoff.** 0.1.91 opened only `discord.com/oauth2/authorize` via `shell.openExternal` after Overlay had already loaded `/oauth/login` → navcom.ai in partition `sentry-navcom-login`. The Discord state cookie stayed in Electron, so Firefox’s callback failed “Discord sign-in failed security check.” Even if it passed, sentry-api landed on `/oauth/done?pickup=` in Firefox and nothing reached Overlay (`sentry-overlay://` is not registered for plain AppImages on Plasma). Overlay now generates `handoff` / `secret` / `hc`, listens on a local port on your own computer (`/done`), `openExternal`s `/oauth/login?client=overlay&handoff=&hc=&port=`, and polls `POST /api/v1/auth/handoff` (202 pending / 200 pickup / 403). The local return only triggers an immediate poll. Continue in your browser… has Cancel and Open browser again; timeout clears errors. Secret stays in memory. Windows in-window Discord path unchanged.
 
 
 ## 0.1.91 — 2026-09-24
@@ -493,13 +494,13 @@
 ## 0.1.43 — 2026-08-23
 
 - HUD miss TTL: 404/stub 10 minutes; 5xx/429 ~60s (120s while `X-Sentry-Busy` / Retry-After). Skip new HUD citizen lookups while the API is marked busy.
-- Pack-go follow-up to the OCR flood; no `scrape_tasks` rebuild.
+- Pack-go follow-up to the OCR flood; no fetch-task rebuild.
 
 ## 0.1.42 — 2026-08-23
 
 - Name reader is staff preview only. Everyone else sees **Coming soon** (no allowlist in the UI).
 - OCR: world/HUD tokens only next to the reticle (or screen center), 4+ characters, Tesseract confidence ≥ 70; drop the word-level fallback that turned random HUD text into player lookups.
-- Overlay HUD citizen lookups use `scrape=0` (no RSI sync scrape). API 404 / stub results post OCR-tuning `false_positive` samples. Lookups are single-flight with intel cache.
+- Overlay HUD citizen lookups use `fetch=0` (no synchronous RSI fetch). API 404 / stub results post OCR-tuning `false_positive` samples. Lookups are single-flight with intel cache.
 - Contacts right-click **False positive** reports the same OCR-tuning sample as SENTRY-Web, session-ignores that handle, and skips HUD for the rest of the session.
 - Pack includes pending Overlay work already in the tree (0.1.41 queue: Game.log drop-list, contact-report compose, contacts context menu, capture rematch).
 - Game.log upload: larger log files upload without the request being rejected.
@@ -567,7 +568,7 @@
 
 ## 0.1.31 — 2026-08-19
 
-- Overlay no longer shows “Partial results — scrape still running.” The brief spinner is the only in-progress indicator.
+- Overlay no longer shows “Partial results — fetch still running.” The brief spinner is the only in-progress indicator.
 
 ## 0.1.30 — 2026-08-19
 
@@ -658,7 +659,7 @@
 - NAVCOM email-code login during overlay OAuth keeps the resume path (cookie backup) so the first OTP does not dump you on the NAVCOM home page.
 
 ## 0.1.13 — 2026-08-18
-- Display: “Show pending scrapes in search results” renamed to “Show pending fetches in search results”.
+- Display: the option for showing pending lookups in search results was renamed to “Show pending fetches in search results”.
 - NAVCOM-ID stay signed in across overlay restarts. The session token is no longer wiped when other options are saved. The login window reuses a persisted browser profile so NAVCOM does not ask again unless you signed out.
 - Signed-in briefs no longer show “Private notes / reputation — sign in”. If you are signed in and there is no intel, the chip says “No private notes / reputation”. After you sign in, the open brief reloads private intel immediately.
 
@@ -686,7 +687,7 @@
 - Settings (gear) opens a separate options window instead of replacing the overlay. Same cyan/navy style; the window sizes to its content.
 - Options are split into tabs: Display, Brief, Reader, Updates, Account.
 - Brief tab: choose any SENTRY-API field for citizen and organization profiles, and reorder them. Avatar/name stay at the top.
-- Install and restart no longer runs a visible `cmd` / `ping 127.0.0.1`. Apply uses a hidden `wscript` helper.
+- Install and restart no longer runs a visible `cmd` / `ping` against a local port. Apply uses a hidden `wscript` helper.
 
 ## 0.1.7 — 2026-08-18
 
@@ -705,7 +706,7 @@
 - Optional auto-install (off by default). Relaunch restores the last search query and last profile.
 - Optional: close the result list after clicking a profile (off by default).
 - Optional: shrink the result list so the profile stays in view when the window is short (off by default).
-- Pending scrape rows are hidden by default; Settings can show them.
+- Pending fetch rows are hidden by default; Settings can show them.
 
 ## 0.1.4 — 2026-08-18
 
