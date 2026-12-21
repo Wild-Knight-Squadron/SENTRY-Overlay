@@ -59,7 +59,7 @@ assert.strictEqual(OverlayConfig.DEFAULTS.configWindow.x, 0.7);
 assert.strictEqual(OverlayConfig.DEFAULTS.configWindow.y, 0.1);
 assert.strictEqual(OverlayConfig.DEFAULTS.nameReader.enabled, true);
 assert.deepStrictEqual(OverlayConfig.TYPE_IDS, ["globalChat", "party", "target", "nearby"]);
-assert.deepStrictEqual(OverlayConfig.FIELD_IDS, ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities"]);
+assert.deepStrictEqual(OverlayConfig.FIELD_IDS, ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities", "rank", "party", "ship", "mapped", "nLinks", "time", "location"]);
 assert.deepStrictEqual(OverlayConfig.WIDGET_IDS, ["contacts", "feed"]);
 assert.deepStrictEqual(OverlayConfig.DEFAULT_WIDGETS, ["contacts", "feed"]);
 
@@ -228,6 +228,7 @@ function makeHarness(overrides) {
     gameHudEditor: false,
     saves: 0,
     applyGameHudEnabledCalls: 0,
+    settingsBroadcasts: 0,
     handlers: {},
     ...overrides,
   };
@@ -239,6 +240,7 @@ function makeHarness(overrides) {
     hudDrawerView: { webContents: { isDestroyed: () => false, send: (ch, payload) => drawerSent.push([ch, payload]) } },
     saveSettings: () => { state.saves++; },
     applyGameHudEnabled: () => { state.applyGameHudEnabledCalls++; },
+    broadcastSettings: () => { state.settingsBroadcasts++; },
     BrowserWindow: { getAllWindows: () => windows },
     ipcMain: { handle: (name, fn) => { state.handlers[name] = fn; } },
   };
@@ -314,6 +316,9 @@ function makeHarness(overrides) {
   // hudFeedTtlMs is clamped by the existing validator.
   patch(null, { hudFeedTtlMs: 1 });
   assert.ok(h.sandbox.settings.hudFeedTtlMs > 1, "a too-small ttl is clamped up");
+  assert.strictEqual(h.settingsBroadcasts, 2, "enable and lifetime changes reach the settings subscribers");
+  patch(null, { hudFeedTtlMs: 8000 });
+  assert.strictEqual(h.sandbox.settings.hudFeedTtlMs, 8000, "short flight notifications");
 
   // A patch with no known keys changes nothing but still broadcasts.
   const savesBefore = h.saves;

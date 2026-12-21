@@ -1038,7 +1038,10 @@ function ensureOverlayConfigTab() {
     get: () => (native && native.getOverlayConfig) ? native.getOverlayConfig() : null,
     patch: (patch) => (native && native.patchOverlayConfig)
       ? native.patchOverlayConfig(patch) : Promise.reject(new Error("no overlay config api")),
-    onChange: () => { ocpPaintWidgetButtons(); },
+    onChange: (callback) => native?.onOverlayConfig?.((view) => {
+      callback(view);
+      ocpPaintWidgetButtons();
+    }),
   };
   Panel.mount(host, api);
   if (native && native.hudState) {

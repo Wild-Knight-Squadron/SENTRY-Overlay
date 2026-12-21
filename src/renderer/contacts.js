@@ -413,6 +413,7 @@ async function enrich(contact) {
   }
   let brief = null;
   let intel = null;
+  const sessionCache = state.cache;
   const lane = lookupLane(contact);
   const laneOpts = lane === "history" ? { lane } : undefined;
   try {
@@ -433,6 +434,7 @@ async function enrich(contact) {
       intel = null;
     }
   }
+  if (sessionCache !== state.cache) return rowFromContact(contact, null, null);
   state.cache.set(key, { at: Date.now(), brief, intel });
   boundMap(state.cache, CACHE_MAX);
   return rowFromContact(contact, brief, intel);
@@ -1191,10 +1193,84 @@ function hideAreaIntelIfNeeded() {
   if (box && !areaIntelAllowed()) box.hidden = true;
 }
 
+let workspace;
+let lastProjection = "";
+let publishedAt = 0;
+function refreshWorkspace(now) {
+  const host = $("contact-workspace");
+  if (!host || !window.ContactWorkspace || isClassicContacts()) return;
+  if (!workspace) {
+    host.hidden = false;
+    workspace = window.ContactWorkspace.mount(host, {
+      initial: state.settings.contactWorkspace,
+      save: (contactWorkspace) => persist({ contactWorkspace }),
+      brief: openPlayerSearch,
+      reader: (scannerEnabled) => persist({ scannerEnabled }).then(paintSourceToggles),
+      labels: (patch) => native.patchOverlayConfig(patch),
+      subscribe: (receive) => {
+        native?.onOverlayConfig?.(receive);
+        native?.getOverlayConfig?.().then(receive).catch(() => {});
+      },
+      actions: (id, event) => {
+        const key = id.replace(/^p:/, "player:").replace(/^s:/, "ship:");
+        const row = document.createElement("div");
+        row.dataset.key = key;
+        loadActiveBattleTracks().finally(() => openCtx(event, row));
+      },
+      link: (handle, entityId, add, initiator) => add
+        ? native.associateContact(handle, entityId, { initiator })
+        : native.unmapContact({ handle, entityId }),
+      use: (list) => {
+        state.raw = list;
+        syncFlags(list);
+        renderTable();
+      },
+    });
+  }
+  const input = ContactModel.applyIgnore(ContactModel.pruneFalloff(state.raw, state.settings.contactsFalloffMs, now), state.ignored);
+  const details = [];
+  const contacts = input.filter((c) => {
+    const ship = c.kind === "ship";
+    return state.settings.listValves?.[ship ? "ships" : "players"] !== false
+      && (!ship || state.settings.showUnnamedShips || !ContactModel.isUnnamedShip(c));
+  }).map((c) => {
+    const contact = { ...c, pinned: state.pinned.has(ContactModel.rowKey(c)),
+      sourceLabel: ContactModel.formatSources(c.sources, state.settings.contactsFalloffMs, now) };
+    if (!state.signedIn || c.kind === "ship" || !c.handle) return contact;
+    const hit = state.cache.get(c.handle.toLowerCase());
+    if (!hit) return contact;
+    const memberships = (hit.brief?.memberships || []).filter((m) =>
+      m && m.organization_sid && !/^(redacted|hidden)$/i.test(m.visibility) && !/^\[?(redacted|hidden|classified)\]?$/i.test(m.organization_sid));
+    const main = SentryApi.mainMembership(memberships);
+    const { tags, reputation } = intelBits(hit.intel);
+    if (main && state.settings.showOrgActivities) orgActivityChips({ main_org: main.organization_sid });
+    const detail = { handle: c.handle, tags, reputation,
+      main_org: main?.organization_sid || c.main_org || "", org_rank: main?.member_rank || "",
+      orgs: memberships.map((m) => m.organization_sid),
+      activities: [...new Set(memberships.flatMap((m) => {
+        const sid = String(m.organization_sid).toUpperCase();
+        return orgActs.get(sid) || window.OrgActivities?.fromRecord(m) || [];
+      }))] };
+    details.push(detail);
+    return { ...contact, ...detail };
+  });
+  workspace.refresh(contacts, { allowed: state.readerAllowed, scanner: !!state.settings.scannerEnabled });
+  // A newly attached HUD can join after the last contact update.
+  if (native?.publishContactDetails && state.settings.hudEnabled) {
+    const serial = JSON.stringify(details);
+    if (serial !== lastProjection || now - publishedAt > 5000) {
+      lastProjection = serial;
+      publishedAt = now;
+      native.publishContactDetails(details);
+    }
+  }
+}
+
 function renderTable() {
   const now = Date.now();
   if (lastSeenReports) lastSeenReports.setGate(lastSeenGateOpen()); // closed gate drops report places first
   applyLayout();
+  refreshWorkspace(now);
   fillTable("players", "players-head", "players-body", now);
   fillTable("ships", "ships-head", "ships-body", now);
   paintHudCount(now);
@@ -2154,6 +2230,7 @@ async function applySettings(next) {
     state.signedIn = signedNow;
     state.cache = createLruMap();
     state.orgCache = createLruMap();
+    orgActs.clear();
     await refreshReaderAllowed();
   }
   if (window.SentryApi && SentryApi.applySettings) SentryApi.applySettings(next);
@@ -2517,14 +2594,19 @@ async function init() {
       });
     }
     if (native.onSettings) native.onSettings(applySettings);
+    native.onOverlayConfig?.((view) => {
+      if (typeof view?.hudEnabled === "boolean") state.settings.hudEnabled = view.hudEnabled;
+    });
     if (native.onHudState) {
       native.onHudState((payload) => {
+        if (payload?.attached && !state.hudState?.attached) publishedAt = 0;
         state.hudState = payload || {};
         paintOverlayChip();
       });
     }
     if (native.hudState) {
       native.hudState().then((payload) => {
+        if (payload?.attached && !state.hudState?.attached) publishedAt = 0;
         state.hudState = payload || {};
         paintOverlayChip();
       }).catch(() => {});
@@ -2536,6 +2618,7 @@ async function init() {
     if (native.onContacts) native.onContacts((list) => {
       state.raw = list || [];
       syncFlags(state.raw);
+      refreshWorkspace(Date.now());
       Promise.all(state.raw.map((contact) => enrich(contact))).then(renderTable);
       renderAreaIntel().catch(() => {});
     });
@@ -2580,6 +2663,7 @@ async function init() {
   state._tickKeysS = "";
   setInterval(() => {
     tickRelativeTimes();
+    refreshWorkspace(Date.now());
   }, 1000);
 }
 

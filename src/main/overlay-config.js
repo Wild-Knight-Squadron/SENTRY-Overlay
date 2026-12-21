@@ -56,6 +56,7 @@ const TYPE_IDS = Object.freeze(["globalChat", "party", "target", "nearby"]);
 // Allowed info fields (array order is draw order, duplicates are dropped).
 const FIELD_IDS = Object.freeze([
   "mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities",
+    "rank", "party", "ship", "mapped", "nLinks", "time", "location",
 ]);
 
 const ALLOWED_ANCHORS = Object.freeze([

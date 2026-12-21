@@ -204,7 +204,7 @@ assert.ok(settingsHtml.includes("On Windows it attaches to the game window"),
 
 // ─── docs: the implementation and the KDE manual checks are recorded ───
 
-assert.ok(linuxDoc.includes("Implementation (ticket 1040)"),
+assert.ok(/^### Implementation\b/m.test(linuxDoc),
   "the Linux doc records the implementation section");
 assert.ok(linuxDoc.includes("Manual check notes for KDE Plasma Wayland"),
   "the Linux doc carries the KDE Plasma Wayland manual check notes");

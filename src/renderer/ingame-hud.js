@@ -60,6 +60,8 @@ const state = {
   bounds: { width: window.innerWidth, height: window.innerHeight },
   layout: Hud ? Hud.withDefaults(null, { width: window.innerWidth, height: window.innerHeight }) : { items: [] },
   contacts: native ? [] : SAMPLE_CONTACTS,
+  details: new Map(),
+  generation: 0,
   feed: native ? [] : SAMPLE_FEED.slice(),
   seenAt: {},
   drag: null,
@@ -171,12 +173,10 @@ function ensureConfigWindow() {
     get: () => (native && native.getOverlayConfig) ? native.getOverlayConfig() : null,
     patch: (patch) => (native && native.patchOverlayConfig)
       ? native.patchOverlayConfig(patch) : Promise.reject(new Error("no overlay config api")),
-    onChange: (view) => {
-      if (view && typeof view === "object") state.panelView = view;
-      paintConfigWindow();
-    },
+    onChange: (callback) => window.sentryOverlay?.onOverlayConfig?.(callback),
   };
   state.panelMount = Panel.mount(configBody, api, {
+    onView: (view) => { state.panelView = view; paintConfigWindow(); },
     onAddWidget: (type) => addType(type),
     onRemoveWidget: (type) => removeType(type),
   });
@@ -254,7 +254,7 @@ function layoutForCurrentKey() {
   const host = hostBox();
   const book = state.layoutBook && typeof state.layoutBook === "object" ? state.layoutBook : null;
   const stored = book && state.layoutKey ? book[state.layoutKey] : null;
-  if (stored && Array.isArray(stored.items) && stored.items.length) {
+  if (stored && Array.isArray(stored.items)) {
     return Hud.withDefaults(stored, host);
   }
   // Never seen this resolution: defaults for this host size. The caller
@@ -299,8 +299,12 @@ function feedToast(row) {
   </article>`;
 }
 
-function itemInner(item) {
+function itemInner(item, model) {
   if (item.type === "contacts") {
+    if (model && state.contacts.length) {
+      const rail = window.FlightViews.primary(model);
+      return rail || (state.editor ? '<p class="ingame-empty">Contacts · no matching rows</p>' : "");
+    }
     const chips = (state.contacts || []).map(contactChip).filter(Boolean);
     const empty = chips.length ? "" : `<p class="ingame-empty">No contacts yet</p>`;
     return `<header class="ingame-panel-head">Contacts</header><ul class="ingame-chip-list">${chips.join("")}</ul>${empty}`;
@@ -312,6 +316,7 @@ function itemInner(item) {
     seenAt: state.seenAt,
     keyOf,
   });
+  if (!state.editor) return toasts.slice(0, 3).map(feedToast).join("");
   const empty = toasts.length ? "" : `<p class="ingame-empty">Waiting for intel</p>`;
   return `<header class="ingame-panel-head">Intel</header><div class="ingame-toast-list">${toasts.map(feedToast).join("")}</div>${empty}`;
 }
@@ -338,12 +343,25 @@ function widgetPopover(item) {
 
 function render() {
   if (!stage || !Hud) return;
+  if (state.editor && stage.querySelector('.ingame-popover input:active')) return;
+  const flight = window.FlightViews;
+  const model = flight?.projection(state);
+  const types = state.overlayConfig?.widgets;
+  const active = (item) => !Array.isArray(types) || types.includes(item.type);
   const host = hostBox();
   state.layout = Hud.withDefaults(state.layout, host);
   const handles = ["nw", "ne", "sw", "se", "n", "s", "e", "w"];
-  stage.innerHTML = state.layout.items.map((item) => {
+  stage.innerHTML = state.layout.items.filter(active).map((item) => {
     const px = Hud.itemDisplayPixels(item, host);
     const opacity = Hud.itemOpacity(item, state.editor ? "interact" : "play");
+    if (!state.editor && flight) {
+      if (!state.attached || !state.settings.hudEnabled) return "";
+      const body = itemInner(item, model);
+      if (!body || (item.type === "contacts" && !state.contacts.length)) return "";
+      const cls = item.type === "contacts" ? "flight-main" : "flight-feed";
+      const font = 13 * (item.settings?.sizePct || 100) / 100;
+      return `<div class="${cls}" style="left:${px.x}px;top:${px.y}px;max-width:${px.width}px;max-height:${px.height}px;opacity:${opacity};font-size:${font}px">${body}</div>`;
+    }
     const chrome = state.editor
       ? `<button type="button" class="ingame-settings" data-settings="${escapeHtml(item.id)}" title="Widget settings">⚙</button>
          <button type="button" class="ingame-remove" data-remove="${escapeHtml(item.id)}" title="Remove">×</button>
@@ -353,13 +371,19 @@ function render() {
       style="left:${px.x}px;top:${px.y}px;width:${px.width}px;height:${px.height}px;opacity:${opacity}">
       ${chrome}
       ${state.editor ? widgetPopover(item) : ""}
-      <div class="ingame-panel-body">${itemInner(item)}</div>
+      <div class="ingame-panel-body">${itemInner(item, model)}</div>
     </section>`;
   }).join("");
   // 0.1.138 (OPT-138-15): name tags live in their own layer so the widget
   // rebuild above never drops them; they are drawn at the detected name
   // position with the per-type settings, never interactive.
-  paintNames();
+  if (flight && !state.editor) {
+    if (state.attached && state.settings.hudEnabled) {
+      const item = state.layout.items.find((i) => i.type === "contacts" && active(i));
+      if (item) flight.stacks(stage, model, item, host, Hud.itemOpacity(item, "play"));
+      flight.labels(stage, state, model, host);
+    }
+  } else if (!flight) paintNames();
   // 0.1.138 (OPT-138-17): sample tags live in their own layer too. They
   // draw only in config mode (off in play: the layer is emptied) and use
   // the current shared model, so every overlayConfig:changed re-render
@@ -425,7 +449,6 @@ function syncEditorMouse(event) {
 function onPointerDown(event) {
   if (!state.editor) return;
   // Popover controls never start a drag and never move the panel.
-  if (event.target.closest(".ingame-popover")) return;
   const close = event.target.closest("[data-popover-close]");
   if (close) {
     event.preventDefault();
@@ -433,6 +456,7 @@ function onPointerDown(event) {
     render();
     return;
   }
+  if (event.target.closest(".ingame-popover")) return;
   const settingsBtn = event.target.closest("[data-settings]");
   if (settingsBtn) {
     event.preventDefault();
@@ -444,9 +468,13 @@ function onPointerDown(event) {
   const remove = event.target.closest("[data-remove]");
   if (remove) {
     event.preventDefault();
-    state.layout = Hud.removeItem(state.layout, remove.getAttribute("data-remove"));
-    persistLayout();
-    render();
+    const item = state.layout.items.find((i) => i.id === remove.getAttribute("data-remove"));
+    if (!item) return;
+    if (native?.patchOverlayConfig) {
+      const current = state.overlayConfig?.widgets || state.layout.items.map((i) => i.type);
+      const widgets = current.filter((type) => type !== item.type);
+      native.patchOverlayConfig({ overlayConfig: { widgets } }).then(() => removeType(item.type)).catch(() => render());
+    } else removeType(item.type);
     return;
   }
   const panel = event.target.closest(".ingame-panel");
@@ -576,7 +604,9 @@ async function pullFeed() {
   if (!native || !window.SentryApi || typeof SentryApi.globalFeed !== "function") return;
   if (!SentryApi.isSignedIn || !SentryApi.isSignedIn()) return;
   try {
+    const generation = state.generation;
     const data = await SentryApi.globalFeed({ limit: 12, offset: 0 });
+    if (generation !== state.generation || !state.settings.signedIn) return;
     const incoming = (data && data.events) || [];
     if (Feed && Feed.mergeFront) {
       const merged = Feed.mergeFront(state.feed, incoming);
@@ -592,6 +622,24 @@ async function pullFeed() {
 
 function applyContacts(list) {
   state.contacts = Array.isArray(list) ? list : [];
+  render();
+}
+
+function applyOverlayView(view) {
+  if (!view?.config) return;
+  const before = state.overlayConfig?.widgets;
+  state.overlayConfig = view.config;
+  state.panelView = view;
+  if (typeof view.hudEnabled === "boolean") state.settings.hudEnabled = view.hudEnabled;
+  if (view.hudFeedTtlMs) state.settings.hudFeedTtlMs = view.hudFeedTtlMs;
+  // Options can add widgets without opening the game editor. Reconcile
+  // changes only, so an intentionally empty saved resolution stays empty.
+  if (before) {
+    for (const type of view.config.widgets || []) {
+      if (!before.includes(type)) addType(type);
+    }
+  }
+  paintConfigWindow();
   render();
 }
 
@@ -611,8 +659,20 @@ async function bootNative() {
     try { state.contacts = await native.listContacts(); } catch { state.contacts = []; }
   }
   if (native.onContacts) native.onContacts(applyContacts);
+  native.onContactDetails?.((rows) => {
+    state.details = new Map(state.settings.signedIn && Array.isArray(rows)
+      ? rows.map((row) => [String(row.handle).toLowerCase(), row]) : []);
+    render();
+  });
   if (native.onSettings) {
     native.onSettings((next) => {
+      if (!next.signedIn && state.settings.signedIn) {
+        state.generation++;
+        state.details.clear();
+        state.feed = [];
+        state.seenAt = {};
+      }
+      if (!next.signedIn || !next.scannerEnabled || !next.hudEnabled) state.tags = { tags: [] };
       state.settings = next;
       if (window.SentryApi && SentryApi.applySettings) window.SentryApi.applySettings(next);
       // The book is the layout source when it is available; a settings
@@ -621,8 +681,8 @@ async function bootNative() {
       if (!state.layoutBook) state.layout = Hud.withDefaults(next.hudLayout, hostBox());
       // TEL-138-06 (): the settings payload carries the warning
       // snapshot; telemetry off (null) hides the layer.
-      if (next.gameTelemetryWarnings !== undefined) {
-        state.warnings = next.gameTelemetryWarnings;
+      if (next.gameTelemetryWarningState !== undefined) {
+        state.warnings = next.gameTelemetryWarningState;
       }
       render();
     });
@@ -637,6 +697,7 @@ async function bootNative() {
     // draws them itself. Tags disappear when the overlay is disabled or the
     // game window is lost (render clears them with the same host rules).
     native.onHudTags((payload) => {
+      state.detectedAt = Date.now();
       state.tags = (payload && typeof payload === "object" && Array.isArray(payload.tags))
         ? payload
         : { tags: [] };
@@ -645,20 +706,19 @@ async function bootNative() {
   }
   if (native.getOverlayConfig) {
     native.getOverlayConfig().then((view) => {
-      if (view && view.config) state.overlayConfig = view.config;
-      render();
+      applyOverlayView(view);
     }).catch(() => { /* config unavailable: no tags drawn */ });
   }
   if (native.onOverlayConfig) {
     native.onOverlayConfig((view) => {
-      if (view && view.config) state.overlayConfig = view.config;
-      render();
+      applyOverlayView(view);
     });
   }
   if (native.onHudState) {
     native.onHudState((payload) => {
       state.editor = Boolean(payload && (payload.configMode != null ? payload.configMode : payload.editor));
-      state.attached = Boolean(payload && payload.attached);
+      state.attached = Boolean(payload && (payload.attached || payload.fallback));
+      if (!state.attached) state.tags = { tags: [] };
       if (payload && payload.bounds) state.bounds = payload.bounds;
       // 0.1.137 (ticket 1008): a new game-window resolution means a new
       // layout key. Restore that key's layout (or start fresh for it);
@@ -680,7 +740,8 @@ async function bootNative() {
     try {
       const payload = await native.hudState();
       state.editor = Boolean(payload && (payload.configMode != null ? payload.configMode : payload.editor));
-      state.attached = Boolean(payload && payload.attached);
+      state.attached = Boolean(payload && (payload.attached || payload.fallback));
+      if (!state.attached) state.tags = { tags: [] };
       if (payload && payload.bounds) state.bounds = payload.bounds;
       const nextKey = (payload && payload.attached && payload.layoutKey != null)
         ? String(payload.layoutKey)
@@ -713,6 +774,7 @@ async function bootNative() {
   render();
   pullFeed();
   state.feedTimer = setInterval(pullFeed, 4000);
+  setInterval(() => { if (!state.editor && state.attached) render(); }, 1000);
 }
 
 function bootDemo() {
@@ -761,11 +823,7 @@ function bind() {
       render();
     }
   });
-  window.addEventListener("pointermove", (event) => {
-    syncEditorMouse(event);
-    onPointerMove(event);
-  });
-  window.addEventListener("pointerup", onPointerUp);
+
   window.addEventListener("pointerover", syncEditorMouse);
   window.addEventListener("resize", () => {
     state.bounds = { width: window.innerWidth, height: window.innerHeight };
