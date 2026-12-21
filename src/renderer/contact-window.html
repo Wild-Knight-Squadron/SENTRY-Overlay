@@ -1,0 +1,44 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTRY Overlay — Contact report</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="icon" href="icon.png" type="image/png">
+</head>
+<body class="settings-window contact-window" data-density="standard">
+  <div class="app settings-app">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><img src="icon.png" alt=""></span>
+        <div class="brand-text">
+          <strong>SENTRY</strong>
+          <span>Contact report</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button type="button" id="btn-close" class="icon-btn danger" title="Close">×</button>
+      </div>
+    </header>
+    <main class="contact-window-main">
+      <section id="contact-root"></section>
+    </main>
+  </div>
+  <script src="api.js?v=0.1.138"></script>
+  <script src="share-group.js?v=0.1.138"></script>
+  <script src="dissemination-picker.js?v=0.1.138"></script>
+  <script src="typeahead.js?v=0.1.138"></script>
+  <script src="avatar-proxy.js?v=0.1.138"></script>
+  <script src="mention.js?v=0.1.138"></script>
+  <script src="contact-report.js?v=0.1.138"></script>
+  <script src="contact-window.js?v=0.1.138"></script>
+</body>
+</html>

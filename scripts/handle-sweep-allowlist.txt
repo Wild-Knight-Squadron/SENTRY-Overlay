@@ -1,0 +1,55 @@
+# Handle-sweep allowlist. One entry per line: token<TAB>reason.
+# These are not example citizen handles. Security: review this list.
+# This file is outside the electron-builder package (scripts/, not src/).
+
+WKS	Overlay org-membership constant (wks-gate / isWksMember).
+WILDKNIGHT	Stored overlay org SID for that membership check (src/renderer/wks-gate.js).
+local	Reserved owner stamp for first-hand contact rows, not a citizen handle.
+Local	Same reserved owner stamp, case variant in tests.
+LOCAL	Same reserved owner stamp, case variant in tests.
+Someone	Events fallback copy when no handle is known (src/renderer/narrative-map.js).
+Pilot	Events type label for a pilot event, not a citizen handle.
+Mine	Battle timeline toggle label ("only events involving you").
+keep	Options "After opening a profile" stored value (keep/shrink/close).
+discord	Product name / OAuth scheme.
+discord-ptb	Discord PTB product scheme.
+discord-canary	Discord Canary product scheme.
+canary.discord.com	Discord Canary host the login handoff must match.
+discord-development	Discord development product scheme.
+Stanton	Game system name; name-reader IGNORE list.
+Crusader	Game planet name; name-reader IGNORE list.
+Hurston	Game planet name; name-reader IGNORE list.
+ArcCorp	Game planet name; name-reader IGNORE list.
+microTech	Game planet name; name-reader IGNORE list.
+Pyro	Game system name; name-reader IGNORE list.
+Gateway	Game location word; name-reader IGNORE list.
+Elevator	Game UI word; name-reader IGNORE list.
+Hangar	Game UI word; name-reader IGNORE list.
+UEE	Game faction acronym; name-reader IGNORE list.
+Area18	Game city name; name-reader IGNORE list.
+Lorville	Game city name; name-reader IGNORE list.
+Orison	Game city name; name-reader IGNORE list.
+AEGS_Gladius	Ship class token; parser must reject as a handle (HANDLE_DENY / class pattern).
+ANVL_Arrow	Ship class token in tests; not a citizen handle.
+DRAK_Ironclad	Ship class token; catalog / contact display, not a citizen handle.
+ownerId	Parser false-positive field name the handle detector must reject.
+PartyMemberMarker	Engine entity prefix the handle detector must reject.
+AR-2029-BG	Name-reader serial-plate format (AA-NNNN-AA), not a citizen handle.
+XH-0058-BH	Name-reader serial-plate format, not a citizen handle.
+sc-names.json	Ship and item catalog; parser/display must match these class ids literally.
+sc-names-held.json	Held ship/item catalog companion; same reason.
+common-words.js	English word list used to reject chat tags that are not handles.
+location-names.js	Game location display names, not citizen handles.
+LocalUser	OS identity fixture for path/hostname masking tests, not an RSI handle.
+alice	Linux OS username fixture in redact-identity tests ([PATH]), not an RSI handle.
+Joint_Task_Force:_Aegis	In-game org/title string in a data-view test, not a citizen handle.
+Handle[name]	docs/gamelog-kb.md placeholder for the login capture group.
+foo_bar_baz-123	Parser behavior constant: prop-instance shape is still allowed on non-OnOwnerRemoved line types.
+Foo_Bar_123456789	Parser false-positive: engine entity instance with a trailing 12-digit id; detector must reject.
+Opts	Name-reader English word that looksLikeHandle must reject.
+Patch	Name-reader English word that looksLikeHandle must reject.
+play	Name-reader English word that looksLikeHandle must reject.
+anyone	Name-reader English word that looksLikeHandle must reject.
+You	Events copy for the local player ("You joined"), not a citizen handle.
+JOE	Typeahead merge test org SID (3-letter organization id), not a citizen handle.
+pirate	Quick-bar contact tag, not a citizen handle.

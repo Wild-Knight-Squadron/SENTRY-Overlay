@@ -1,0 +1,5 @@
+{
+  "name": "truncated length-delimited field: bad frame, no throw",
+  "bytes_b64": "Mh4KDAoKDc3MTD8VAACAPxIOEgwIARoIU3ludGgwMDEyCnNob3J0",
+  "expected": null
+}

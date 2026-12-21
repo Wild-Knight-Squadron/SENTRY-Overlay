@@ -1,0 +1,175 @@
+{
+ "generated_by": "gen_telemetry_state_fixtures.js",
+ "source": "synthetic frames encoded from the STREAM_RESPONSE spec in src/main/sc-telemetry-wire.js",
+ "scenarios": [
+  {
+   "name": "altitude-fltmax-sentinel",
+   "purpose": "ship altitude 3.4e38 sentinel -> radar altitude used, altitudeSource radar",
+   "expect": {
+    "altitude": 245.5,
+    "altitudeSource": "radar",
+    "radarAltitude": 245.5
+   },
+   "frames": [
+    {
+     "label": "fltmax-altitude",
+     "bytes_b64": "GiASHgoJU3ludGhIdWxsQhEaDzX//39/PQCAdUNVAAC0Qg=="
+    }
+   ]
+  },
+  {
+   "name": "heading-360-is-north",
+   "purpose": "heading 360 normalizes to 0; 359.999 rounds up to 0; 179.5 passes",
+   "expect": {
+    "headings": [
+     0,
+     0,
+     179.5
+    ]
+   },
+   "frames": [
+    {
+     "label": "heading-360",
+     "bytes_b64": "GgsSCUIHGgVVAAC0Qw=="
+    },
+    {
+     "label": "heading-359.999",
+     "bytes_b64": "GgsSCUIHGgVV3/+zQw=="
+    },
+    {
+     "label": "heading-179.5",
+     "bytes_b64": "GgsSCUIHGgVVAIAzQw=="
+    }
+   ]
+  },
+  {
+   "name": "ship-health-zero-absent",
+   "purpose": "vehicle health 0 -> null; 0.72 -> 0.72",
+   "expect": {
+    "hull": [
+     null,
+     0.72
+    ]
+   },
+   "frames": [
+    {
+     "label": "health-zero",
+     "bytes_b64": "GgcSBV0AAAAA"
+    },
+    {
+     "label": "health-0.72",
+     "bytes_b64": "GgcSBV3sUTg/"
+    }
+   ]
+  },
+  {
+   "name": "seat-leave-lag",
+   "purpose": "leave-seat event with lagging SEATED locomotion; grace expiry confirms on-foot",
+   "expect": {
+    "occupancyAfterEvent": "seated",
+    "occupancyAfterGrace": "on-foot",
+    "seat": "Synth002-Cockpit"
+   },
+   "frames": [
+    {
+     "label": "seated",
+     "bytes_b64": "MiISIAgDEAEaGlN5bnRoMDAyLUNvY2twaXQtMTIzNDU2Nzg5"
+    },
+    {
+     "label": "leave-event-loco-still-seated",
+     "bytes_b64": "KgQKAggEMiASHggDGhpTeW50aDAwMi1Db2NrcGl0LTEyMzQ1Njc4OQ=="
+    }
+   ]
+  },
+  {
+   "name": "warn-prox-flicker",
+   "purpose": "alternating prox annunciator never promotes within the 1 s hold; stable 1.2 s does",
+   "expect": {
+    "warnProxAfterFlicker": false,
+    "warnProxAfterStable": true
+   },
+   "frames": [
+    {
+     "label": "prox-on",
+     "bytes_b64": "GgYSBDoCQAM="
+    },
+    {
+     "label": "prox-nominal",
+     "bytes_b64": "GgYSBDoCQAE="
+    },
+    {
+     "label": "prox-on-stable",
+     "bytes_b64": "GgYSBDoCQAM="
+    }
+   ]
+  },
+  {
+   "name": "entity-id-stripping",
+   "purpose": "names with 9+ digit suffixes export stripped; raw ship name stays internal",
+   "expect": {
+    "shipName": "SynthHull",
+    "className": "SynthFrigate",
+    "internalShipName": "SynthHull-123456789"
+   },
+   "frames": [
+    {
+     "label": "ids",
+     "bytes_b64": "GjASLgoTU3ludGhIdWxsLTEyMzQ1Njc4ORIXU3ludGhGcmlnYXRlLTk4NzY1NDMyMTA="
+    }
+   ]
+  },
+  {
+   "name": "discrete-events",
+   "purpose": "all six game events emit immediately; derived became-downed on health 0",
+   "expect": {
+    "eventOrder": [
+     "spawn",
+     "enter-seat",
+     "leave-seat",
+     "downed",
+     "death",
+     "respawn",
+     "became-downed"
+    ]
+   },
+   "frames": [
+    {
+     "label": "spawn",
+     "bytes_b64": "GgAqBAoCCAE="
+    },
+    {
+     "label": "enter-seat",
+     "bytes_b64": "GgAqBAoCCAM="
+    },
+    {
+     "label": "leave-seat",
+     "bytes_b64": "GgAqBAoCCAQ="
+    },
+    {
+     "label": "downed",
+     "bytes_b64": "GgAqBAoCCAY="
+    },
+    {
+     "label": "dead",
+     "bytes_b64": "GgAqBAoCCAI="
+    },
+    {
+     "label": "respawn",
+     "bytes_b64": "GgAqBAoCCAU="
+    },
+    {
+     "label": "health-zero-derived",
+     "bytes_b64": "Mg4KDAoKDQAAAAAVAACAPw=="
+    }
+   ]
+  },
+  {
+   "name": "downsample-4hz",
+   "purpose": "onState throttled to 250 ms; events emitted immediately",
+   "expect": {
+    "stateEmissionsIn1s": 5
+   },
+   "frames": []
+  }
+ ]
+}

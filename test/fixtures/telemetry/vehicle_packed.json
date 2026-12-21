@@ -1,0 +1,23 @@
+{
+  "name": "vehicle frame: state.name/type + packed shields.faces",
+  "bytes_b64": "GiASHgoJU3ludGhIdWxsIAFSDw0AAAA/EghmZmY/zczMPg==",
+  "expected": {
+    "vehicle": {
+      "state": {
+        "name": "SynthHull",
+        "class_name": "",
+        "manufacturer": "",
+        "type": "VEHICLE_TYPE_SPACESHIP",
+        "lights_enabled": false,
+        "shields": {
+          "level": 0.5,
+          "faces": [
+            0.8999999761581421,
+            0.4000000059604645
+          ]
+        },
+        "health": 0.0
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "_comment": "Exact class-ID to display-name overrides (GPL-32C). Keys must be exact class ids (case-insensitive lookup, first token must be a known manufacturer prefix). Use only for ids the deriver in derive.js renders badly; the override wins over the derived name, which wins over the raw id. Entries are names we write ourselves: nothing from StarStrings or global.ini may seed this file (decision on #962, Dec 6 2026). Keep values free of game-derived localization strings.",
+  "_example_removed": "RSI_Perseus_770044276902-style ids are handled by derive.js noise stripping, so no overrides are needed yet; this file intentionally ships with zero entries.",
+  "overrides": {}
+}

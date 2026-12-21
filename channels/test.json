@@ -1,29 +1,28 @@
 {
-  "released": "2026-12-01",
+  "released": "2026-12-21",
   "channel": "test",
-  "version": "0.1.137-rc2",
-  "tag": "v0.1.137-rc2",
+  "version": "0.1.138",
+  "tag": "v0.1.138",
   "prerelease": true,
-  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-win-x64.zip",
-  "sha256": "8eccf2b363e8b38fd1e0bdf6521475714ba6e82b4c17e9ca3c0550d06958e52f",
-  "notes": "0.1.137-rc2 — Name reader keeps reading after a worker recycle or a silent tick; stalled capture restarts; retoggling the reader does not re-prompt; no stray Contacts window from the Data Streams pop-out; debug upload queue is hard-capped at 2 MB; Game.log tail survives an in-place rewrite; telemetry is sent in the shape the API accepts. This is a test build, not the stable release.",
+  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.138/sentry-overlay-0.1.138-win-x64.zip",
+  "sha256": "01b624e347b896b8bdb1f4096be655a70142de7cc29b10f49210c635af47995f",
+  "notes": "0.1.138 \u2014 First public GPLv3 source release. IRIS 2.2 is now the default name reader with a Settings toggle back to Tesseract, plus an opt-in local-only Star Citizen telemetry reader, Settings Update channel selector (Stable/Testing), and sign-out HUD/cache cleanup. Pre-release test build.",
   "linux": {
     "appimage": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.AppImage",
-      "sha256": "8a78c6a360133f7863f117a19a092bf774cc405c5d6d3a280cbd2dc79cd59b79",
-      "zsync": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.AppImage.zsync"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.138/sentry-overlay-0.1.138-linux-x64.AppImage",
+      "sha256": "d35941f2aeddab65d515c959d6aa00019cbde1e0bfabad39d74f7f4763401e5a"
     },
     "deb": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.deb",
-      "sha256": "c0bdb2da45a54bd7eedb354807452444b90be22d65eab8ae9a292f5fb0a2a4ce"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.138/sentry-overlay-0.1.138-linux-x64.deb",
+      "sha256": "f81ee4006e39a7af2a3c70cb56186303250375c5dca69893817017912afb2985"
     },
     "rpm": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.rpm",
-      "sha256": "1090a9f59db77d95e62f61653c4a75a7530daac74742989d1e9d8d5620a9b33a"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.138/sentry-overlay-0.1.138-linux-x64.rpm",
+      "sha256": "49ba5dd39b02ea2786e4cddd9030df760c382178634320dfb293eeb937e64227"
     },
     "tarball": {
-      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.137-rc2/sentry-overlay-0.1.137-linux-x64.tar.gz",
-      "sha256": "7f21182cb41b6944d1049ccf29eb48fe1658693a703a6604c7057786fe7d341e"
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.138/sentry-overlay-0.1.138-linux-x64.tar.gz",
+      "sha256": "65a3a7be3acd2376c1da192336a33891835dadf8db30f7a59e2185da8fc55bc2"
     }
   }
 }

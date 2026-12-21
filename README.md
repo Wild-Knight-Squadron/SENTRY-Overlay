@@ -1,52 +1,62 @@
-# SENTRY Overlay releases
+# SENTRY Overlay
 
-Compiled SENTRY Overlay builds only. This repository has no application source and no source history.
+SENTRY Overlay client source.
 
-Download and product docs: [SENTRY Overlay](https://sentry.wildknightsquadron.com/overlay.html)
+Always-on-top desktop overlay for [SENTRY](https://sentry.wildknightsquadron.com). Search Star Citizen citizens and organizations, pin a brief next to the game, and optionally read on-screen names through the OS capture API.
 
-## Channels
+Download and docs: https://sentry.wildknightsquadron.com/overlay.html
 
-| Channel | Who it is for | How it is published |
-| --- | --- | --- |
-| **Stable** | Everyday use | A GitHub Release that is not marked prerelease. GitHub's "latest" release is always stable. Current stable is **0.1.137**. |
-| **Test** | Trying a release candidate | A GitHub *prerelease*. These are never marked as the latest/stable release. Current test build is **0.1.137-rc2**. |
+Releases and auto-updates are published there (`/downloads/overlay-latest.json`), not via GitHub Releases. The npm package name is `sentry-overlay`.
 
-Manifests for each channel (URLs, SHA-256, notes) live in [`channels/stable.json`](channels/stable.json) and [`channels/test.json`](channels/test.json). Binaries are attached to [Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases), not committed to git.
+## What this is
 
-## Install
+- A **separate desktop process** (Windows and Linux). It never injects into Star Citizen, never reads game memory, and never hooks DirectX.
+- Public SENTRY data can be searched without signing in. **Sign in with NAVCOM-ID** to show private notes, tags, and reputation, and to use the optional name reader.
+- Optional **in-game overlay** (beta, opt-in): a transparent composited window over the game. Play mode is always click-through and stays on top while the overlay is on. **Config mode** (hotkey **Ctrl+Shift+S**, or Options → Overlay Configuration → **Turn config mode on**) is how you arrange widgets. Exclusive fullscreen is unsupported. On Linux the overlay can be enabled; if the hotkey is not available, use the Options tab.
+- Optional **name reader**: OS window capture (same class as OBS) + OCR. Toggling it off stops the media tracks and terminates the OCR worker.
 
-### Direct download
+Star Citizen must run in **borderless windowed** (or windowed). Exclusive fullscreen will cover any non-injected overlay.
 
-1. Open the [Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases) page.
-2. For everyday use, take the latest stable release. For a release candidate, take a prerelease.
-3. Download the file for your platform (Linux AppImage, deb, rpm, or tar.gz; Windows zip) and the `SHA256SUMS` file from the same release.
-4. Verify:
+## Develop
 
-   ```bash
-   sha256sum -c SHA256SUMS
-   ```
+```bash
+npm install
+npm start
+npm test
+```
 
-   Confirm the line for the file you downloaded says OK.
+`npm test` runs every `scripts/test_*.js` file and keeps going after a failure. The Events upload-parity check compares intel-stream upload rows against the vendored 0.1.133 parser at `scripts/fixtures/log-parse-0.1.133.js`. This repository has no GitHub Actions workflow of its own. See `CONTRIBUTING.md`.
 
-5. Linux AppImage: `chmod +x sentry-overlay-*-linux-x64.AppImage` and run it. Deb and rpm install as `sentry-overlay`.
+Windows zip (from Linux or Windows) — this is the auto-updater payload:
 
-### Shelly on CachyOS (AppImage updates)
+```bash
+npm run pack:win
+```
 
-Shelly can follow this repository's GitHub Releases.
+Artifact: `dist/sentry-overlay-0.1.138-win-x64.zip`
 
-1. Install the AppImage once (from Releases, or drag it into Shelly).
-2. Set the update source to the repository `Wild-Knight-Squadron/SENTRY-Overlay`.
-3. **Stable:** leave prereleases off. Shelly uses the latest stable GitHub Release.
-4. **Test:** turn prereleases on (Shelly's AppImage update setting, or `shelly sync appimage … --prerelease`). Shelly then follows the latest prerelease.
+Linux x64 AppImage, deb, rpm, and tar.gz (maintain alongside Windows):
 
-If you also use Overlay's own in-app updater, keep Shelly's metadata in sync after an in-app update (Shelly's AppImage sync).
+```bash
+npm run pack:linux
+```
 
-AppImage `.zsync` files are attached to releases for tools that use them (0.1.137 has none; verify it with SHA256SUMS). The AppImages in 0.1.136, 0.1.137-rc2 and 0.1.137 do not yet have update information embedded inside the image; a later build can add `gh-releases-zsync` without changing this release layout.
+Artifacts: `dist/sentry-overlay-0.1.138-linux-x64.AppImage`, `.deb`, `.rpm`, and `.tar.gz`. Protocol `sentry-overlay://` is registered on both platforms. See `docs/LINUX.md`.
 
-### AUR (not published yet)
+## Safety
 
-Draft PKGBUILDs for `sentry-overlay-bin` (stable) and `sentry-overlay-test-bin` (test) are under [`packaging/aur/`](packaging/aur/). They are not on the AUR yet. They would pull the Linux tarball from the matching GitHub Release and cannot both be installed at once.
+See `docs/EAC-AND-TOS.md`. The name reader is off by default and is experimental.
 
 ## License
 
-SENTRY Overlay is distributed under the MIT License. See [LICENSE](LICENSE). Copyright (c) 2026 Wild Knight Squadron.
+This project is licensed under the GPL-3.0-only license, without any warranty; see the `LICENSE` file for the full text. The source and releases live in the existing public repository: https://github.com/Wild-Knight-Squadron/SENTRY-Overlay
+
+Name reading is based on IRIS by Niteb1rd (GPL-3.0). IRIS is an independent project; its author is not affiliated with or endorsing SENTRY/NAVCOM.
+
+SENTRY Overlay is an unofficial fan project and is not affiliated with Cloud Imperium Games or Roberts Space Industries. Star Citizen and Roberts Space Industries are trademarks of their owners.
+
+Names, logos and branding are covered by `TRADEMARKS.md`.
+
+## Building
+
+See `BUILD.md` for the pinned build environment, build steps and packaging commands.

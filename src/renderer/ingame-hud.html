@@ -1,0 +1,45 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en" class="ingame-hud-page">
+<head>
+  <meta charset="UTF-8">
+  <title>SENTRY Overlay — in-game HUD</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="stylesheet" href="overlay-config-panel.css?v=0.1.138">
+  <link rel="stylesheet" href="name-tags.css?v=0.1.138">
+</head>
+<body class="ingame-hud-root" data-mode="play">
+  <div id="hud-grid" class="ingame-hud-grid" hidden></div>
+  <div id="hud-mode-badge" class="ingame-hud-mode-badge" data-overlay-chrome hidden>Config mode</div>
+  <div id="hud-stage" class="ingame-hud-stage"></div>
+  <div id="hud-warnings" class="hud-warnings" role="status" aria-live="polite"></div>
+  <!-- 0.1.138 (ticket 1084): the Overlay Configuration window replaces the
+ old small catalog box. Config mode only; the shared panel mounts into
+ the body. Drag by the header; Done leaves config mode. -->
+  <section id="overlay-config-window" class="ingame-config-window" data-overlay-chrome hidden>
+    <header class="ingame-config-window-head" id="overlay-config-window-head">
+      <strong>Overlay Configuration</strong>
+      <button type="button" id="hud-done" class="ghost">Done</button>
+    </header>
+    <div class="ingame-config-window-body" id="overlay-config-body"></div>
+  </section>
+  <script src="api.js?v=0.1.138"></script>
+  <script src="avatar-proxy.js?v=0.1.138"></script>
+  <script src="mention.js?v=0.1.138"></script>
+  <script src="intel-feed.js?v=0.1.138"></script>
+  <script src="hud-layout.js?v=0.1.138"></script>
+  <script src="name-tag-type.js?v=0.1.138"></script>
+  <script src="name-tag-info.js?v=0.1.138"></script>
+  <script src="name-tags.js?v=0.1.138"></script>
+  <script src="name-tag-samples.js?v=0.1.138"></script>
+  <script src="overlay-config-panel.js?v=0.1.138"></script>
+  <script src="warning-toasts.js?v=0.1.138"></script>
+  <script src="ingame-hud.js?v=0.1.138"></script>
+</body>
+</html>

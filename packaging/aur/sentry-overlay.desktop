@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=SENTRY Overlay
+Comment=Always-on-top SENTRY overlay for Star Citizen
+Exec=/usr/bin/sentry-overlay %U
+Icon=sentry-overlay
+Terminal=false
+Type=Application
+Categories=Game;
+MimeType=x-scheme-handler/sentry-overlay;
+StartupWMClass=sentry-overlay
+Keywords=sentry;star citizen;overlay;

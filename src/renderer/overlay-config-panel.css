@@ -1,0 +1,295 @@
+/*
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ */
+/* 0.1.138 (OPT-138-10): shared "Overlay Configuration" panel styling.
+   Compact by design: the panel must fit a 420 px wide column. Uses the
+   existing theme variables from styles.css (--cyan-soft, --mono, ...). */
+
+.ocp {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 420px;
+  color: var(--text, #e0e1dd);
+  font-family: var(--font, inherit);
+  font-size: 13px;
+}
+
+.ocp-loading {
+  color: var(--text-muted, #9aa6b2);
+  font-family: var(--mono, monospace);
+  padding: 8px 4px;
+}
+
+.ocp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-panel, #1b263b);
+  border: 1px solid var(--border-soft, rgba(65, 90, 119, 0.55));
+  border-radius: var(--radius-sm, 7px);
+  padding: 10px 12px;
+}
+
+.ocp-heading {
+  color: var(--cyan-soft, #90e0ef);
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.ocp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.ocp-row-type {
+  padding-left: 14px;
+}
+
+.ocp-label {
+  flex: 1;
+  color: var(--text, #e0e1dd);
+}
+
+.ocp-row input[type="checkbox"] {
+  accent-color: var(--cyan, #00b4d8);
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.ocp-row input[type="checkbox"]:disabled,
+.ocp-row select:disabled,
+.ocp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ocp-row select {
+  background: var(--bg, #0d1b2a);
+  color: var(--text, #e0e1dd);
+  border: 1px solid var(--border, #415a77);
+  border-radius: var(--radius-sm, 7px);
+  font-family: var(--font, inherit);
+  font-size: 12px;
+  padding: 3px 6px;
+}
+
+.ocp-hint {
+  flex-basis: 100%;
+  color: var(--text-muted, #9aa6b2);
+  font-size: 11px;
+  padding-left: 22px;
+}
+
+.ocp-widget-state {
+  color: var(--text-muted, #9aa6b2);
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  min-width: 44px;
+}
+
+.ocp-widget-actions {
+  flex: none;
+}
+
+.ocp-btn {
+  background: var(--cyan-dim, rgba(0, 180, 216, 0.15));
+  color: var(--cyan-soft, #90e0ef);
+  border: 1px solid var(--border, #415a77);
+  border-radius: var(--radius-sm, 7px);
+  font-family: var(--font, inherit);
+  font-size: 12px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+
+.ocp-btn:hover {
+  border-color: var(--cyan, #00b4d8);
+}
+
+.ocp-error {
+  color: var(--danger, #e63946);
+  font-size: 12px;
+  padding: 4px 2px;
+}
+
+.ocp-error[hidden] {
+  display: none;
+}
+
+/* 0.1.138 (OPT-138-11): per-type info blocks in the Name reader section. */
+
+.ocp-type-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 4px 14px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--border, #415a77);
+}
+
+.ocp-type-toggle {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--cyan-soft, #90e0ef);
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.ocp-type-toggle::before {
+  content: "+ ";
+}
+
+.ocp-type-block:not([data-collapsed]) .ocp-type-toggle::before {
+  content: "- ";
+}
+
+.ocp-type-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ocp-type-body[hidden] {
+  display: none;
+}
+
+.ocp-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 6px;
+}
+
+.ocp-field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ocp-field-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ocp-field-actions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.ocp-field-actions .ocp-btn {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.ocp-anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 26px);
+  gap: 3px;
+  justify-content: start;
+  padding-left: 6px;
+}
+
+.ocp-anchor {
+  background: var(--bg, #0d1b2a);
+  color: var(--text-muted, #9aa6b2);
+  border: 1px solid var(--border, #415a77);
+  border-radius: var(--radius-sm, 5px);
+  font-size: 10px;
+  font-family: var(--font, inherit);
+  cursor: pointer;
+  padding: 0 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ocp-anchor-selected {
+  border-color: var(--cyan, #00b4d8);
+  color: var(--cyan-soft, #90e0ef);
+}
+
+.ocp-anchor:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ocp-anchor-center {
+  /* The centre cell is the name itself: not clickable, just a marker. */
+  border: 1px dashed var(--border-soft, rgba(65, 90, 119, 0.55));
+  border-radius: var(--radius-sm, 5px);
+}
+
+.ocp-gap-value {
+  color: var(--text-muted, #9aa6b2);
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  min-width: 42px;
+  text-align: right;
+}
+
+.ocp-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px dashed var(--border-soft, rgba(65, 90, 119, 0.55));
+  border-radius: var(--radius-sm, 7px);
+  margin-top: 4px;
+  min-height: 44px;
+}
+
+/* Anchor alignment of the mock name + info block. */
+.ocp-preview-top { align-items: center; text-align: center; }
+.ocp-preview-bottom { align-items: center; text-align: center; flex-direction: column-reverse; }
+.ocp-preview-left { align-items: flex-start; text-align: left; }
+.ocp-preview-right { align-items: flex-end; text-align: right; }
+.ocp-preview-topLeft { align-items: flex-start; text-align: left; }
+.ocp-preview-topRight { align-items: flex-end; text-align: right; }
+.ocp-preview-bottomLeft { align-items: flex-start; text-align: left; flex-direction: column-reverse; }
+.ocp-preview-bottomRight { align-items: flex-end; text-align: right; flex-direction: column-reverse; }
+
+.ocp-preview-name {
+  color: var(--text, #e0e1dd);
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+}
+
+.ocp-preview-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.ocp-preview-info[data-inline] {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.ocp-preview-info-empty {
+  color: var(--text-muted, #9aa6b2);
+  font-size: 11px;
+}
+
+.ocp-preview-line {
+  color: var(--text-muted, #9aa6b2);
+  font-size: 11px;
+  white-space: nowrap;
+}

@@ -1,0 +1,109 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTRY Overlay — Data</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="stylesheet" href="data-view.css?v=0.1.138">
+  <link rel="icon" href="icon.png" type="image/png">
+</head>
+<body class="contacts-window share-window data-window" data-density="compact">
+  <div class="app contacts-app df-app">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><img src="icon.png" alt=""></span>
+        <div class="brand-text">
+          <strong>Data</strong>
+          <span id="stream-me">What your Overlay takes in, what it does with it, and what it sends out.</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button type="button" id="btn-popout" class="chip-btn" title="Open the data flow diagram in its own window">Pop out</button>
+        <button type="button" id="btn-dock" class="chip-btn" title="Return the diagram to the Data drawer" hidden>Dock</button>
+        <button type="button" id="btn-close" class="icon-btn danger" title="Close">×</button>
+      </div>
+    </header>
+    <div id="pane-qb" class="quick-bar pane-qb" role="toolbar" aria-label="Data quick bar"></div>
+    <div id="df-tabs" class="df-tabs" role="tablist" aria-label="Data flow sections" hidden>
+      <button type="button" role="tab" data-df-tab="inputs">Inputs</button>
+      <button type="button" role="tab" data-df-tab="tracker">Tracker</button>
+      <button type="button" role="tab" data-df-tab="outputs">Outputs</button>
+    </div>
+    <div class="df-grid" id="df-grid">
+      <div class="df-fit" id="df-fit">
+      <div class="df-stage" id="df-stage">
+      <section class="df-col df-in" aria-label="Inputs">
+        <h4>INPUTS</h4>
+        <div id="df-local"></div>
+        <div class="df-group-head">
+          <span>Shared with you</span>
+          <label class="toggle compact-toggle" title="Show sharers under their orgs. Org rows set all current members at once; a later change on one member wins. Only on this PC."><input id="df-group-org" type="checkbox"> Group by org</label>
+          <label class="toggle compact-toggle" title="Show only people whose Overlay is online right now. Everyone who has shared with you is listed otherwise, online first."><input id="stream-only-active" type="checkbox"> Online only</label>
+        </div>
+        <div class="df-group-head df-shard-head">
+          <label class="toggle compact-toggle" title="Off (default): the list shows only people on your own server. On: shows everyone who shares with you, on every server. This only changes what is listed here. It does not change what you receive: intel from another server still only arrives if Force receive is on for that person."><input id="df-all-shards" type="checkbox"> Show inputs from all shards</label>
+          <span id="df-shard-hidden" class="df-shard-hidden"></span>
+        </div>
+        <div id="df-shared"></div>
+        <div id="df-lookups"></div>
+        <div id="df-gim-in"></div>
+      </section>
+      <section class="df-col df-flow" aria-label="Overlay">
+        <canvas id="df-canvas" aria-hidden="true"></canvas>
+        <div class="df-core" id="df-core">
+          <div class="df-core-t" data-tip="Every input flows in here. The Overlay parses events, looks up names and keeps one live record per player and ship. Your lists and everything you send pull from it. Nothing here leaves this PC by itself.">IDENTITY TRACKER</div>
+          <div class="df-core-h" id="df-core-h">shard unknown</div>
+          <div class="df-core-rate" id="df-core-rate">0 ev/min</div>
+          <div class="df-hub" id="df-hub"></div>
+        </div>
+      </section>
+      <section class="df-col df-out" aria-label="Outputs">
+        <h4>OUTPUTS</h4>
+        <div class="df-group-head"><span>Sending (your own first-hand data only)</span></div>
+        <div id="df-sharing"></div>
+        <div id="df-dest"></div>
+        <form id="allow-form" class="intel-edit stream-dest-search">
+          <div class="intel-ac-wrap">
+            <input id="allow-handle" class="intel-ac-input" name="handle" placeholder="+ Add destination: citizen, org or Share Group" maxlength="80" autocomplete="off">
+            <div class="intel-ac-results" id="allow-results" hidden></div>
+          </div>
+          <div id="allow-status" class="df-allow-status" role="status" aria-live="polite" hidden></div>
+        </form>
+        <div id="df-gim-out"></div>
+        <div id="df-debug" class="df-debug"></div>
+      </section>
+      </div>
+      </div>
+    </div>
+    <footer class="df-foot">
+      <span>● ok · ◐ needs attention · ✕ broken · ○ off · ▽ filtered (on this PC only)</span>
+      <span>Global chat lookups always run; the valve only hides them from the list. Shared intel goes to your lists only and is never passed on.</span>
+    </footer>
+  </div>
+  <div id="df-tip" class="df-tip" role="tooltip" hidden></div>
+  <div id="df-pop" class="df-pop" hidden></div>
+  <div id="ctx-menu" class="ctx-menu" hidden></div>
+  <script src="contact-origin.js?v=0.1.138"></script>
+  <script src="sharer-rules.js?v=0.1.138"></script>
+  <script src="api.js?v=0.1.138"></script>
+  <script src="share-group.js?v=0.1.138"></script>
+  <script src="avatar-proxy.js?v=0.1.138"></script>
+  <script src="mention.js?v=0.1.138"></script>
+  <script src="typeahead.js?v=0.1.138"></script>
+  <script src="preview-hud.js?v=0.1.138"></script>
+  <script src="df-fit.js?v=0.1.138"></script>
+  <script src="data-flow.js?v=0.1.138"></script>
+  <div id="pane-qb-menu" class="ctx-menu qb-menu" role="menu" hidden></div>
+  <script src="quick-bar.js?v=0.1.138"></script>
+  <script src="data-view.js?v=0.1.138"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTRY Overlay — Events</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="icon" href="icon.png" type="image/png">
+  <style>
+    /* Events only. styles.css is unchanged. Override the global
+       .contacts-table { table-layout: fixed; } and th/td { min-width: 0;
+       white-space: nowrap; text-overflow: ellipsis } so Time/Source/Type/Observed
+       hug content and Narrative takes leftover width and wraps.
+       width:1% + table-layout:fixed is ~5px in the HUD drawer — do not use that. */
+    .contacts-table { table-layout: auto; width: 100%; }
+    body.hud-preview .contacts-table thead { display: table-header-group; }
+    /* Restore the existing th fill so the sticky header does not sit transparent on the first row. */
+    body.hud-preview .contacts-table th { background: #152033; }
+    .contacts-table th.col-source,
+    .contacts-table td.col-source,
+    .contacts-table th.col-type,
+    .contacts-table td.col-type,
+    .contacts-table th.col-time,
+    .contacts-table td.col-time,
+    .contacts-table th.col-observed,
+    .contacts-table td.col-observed {
+      width: max-content;
+      max-width: 10em;
+      min-width: auto;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .contacts-table th.col-time,
+    .contacts-table td.col-time { max-width: 12em; }
+    .contacts-table th.col-observed,
+    .contacts-table td.col-observed { max-width: 14em; }
+    .contacts-table th.col-text,
+    .contacts-table td.col-text {
+      width: auto;
+      white-space: normal;
+      overflow: visible;
+      word-break: break-word;
+      text-overflow: clip;
+    }
+    #events-new {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+      padding: 0;
+    }
+    #events-filter-menu {
+      min-width: 200px;
+      max-width: 280px;
+      font-size: 12px;
+    }
+    #events-filter-options {
+      overflow: auto;
+      max-height: 16rem;
+    }
+    #events-filter-menu .ctx-search {
+      font-size: 12px;
+    }
+    #events-filter-menu button[role="option"] {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.3;
+      padding: 4px 8px;
+    }
+    #events-filter-menu button[role="option"] input {
+      pointer-events: none;
+      margin: 0;
+      width: 12px;
+      height: 12px;
+      flex: 0 0 auto;
+    }
+  </style>
+</head>
+<body class="settings-window" data-density="standard">
+  <div class="app settings-app">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><img src="icon.png" alt=""></span>
+        <div class="brand-text">
+          <strong>SENTRY</strong>
+          <span>Events</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button type="button" id="btn-close" class="icon-btn danger" title="Close">×</button>
+      </div>
+    </header>
+    <div class="quick-bar pane-qb" role="toolbar" aria-label="Events">
+      <button type="button" id="filter-source" class="chip-btn" data-filter-key="source" aria-haspopup="listbox" aria-expanded="false" aria-pressed="false">Source</button>
+      <button type="button" id="filter-type" class="chip-btn" data-filter-key="type" aria-haspopup="listbox" aria-expanded="false" aria-pressed="false">Event type</button>
+      <button type="button" id="filter-observed" class="chip-btn" data-filter-key="observed" aria-haspopup="listbox" aria-expanded="false" aria-pressed="false">Observed</button>
+      <button type="button" id="events-clear-filters" class="chip-btn">Clear filters</button>
+      <span id="events-count" class="muted">0 events</span>
+      <label class="toggle compact-toggle"><input id="col-source" type="checkbox"> Source</label>
+      <label class="toggle compact-toggle"><input id="col-type" type="checkbox"> Event type</label>
+      <label class="toggle compact-toggle"><input id="col-time" type="checkbox"> Timestamp</label>
+      <label class="toggle compact-toggle"><input id="col-observed" type="checkbox"> Observed</label>
+      <button type="button" id="events-new" class="muted" hidden>New events</button>
+    </div>
+    <main id="events-scroll" class="contact-window-main">
+      <table class="contacts-table">
+        <thead>
+          <tr>
+            <th class="col-time" hidden>Timestamp</th>
+            <th class="col-source" hidden>Source</th>
+            <th class="col-type" hidden>Event type</th>
+            <th class="col-observed" hidden>Observed</th>
+            <th class="col-text">Narrative</th>
+          </tr>
+        </thead>
+        <tbody id="events-body">
+          <tr><td colspan="5" class="muted">Nothing yet. Tail Game.log to fill this list. Shared intel appears here only when Intel sharing is on.</td></tr>
+        </tbody>
+      </table>
+    </main>
+  </div>
+  <div id="events-filter-menu" class="ctx-menu qb-menu" hidden>
+    <div class="ctx-search-wrap">
+      <input type="search" id="events-filter-search" class="ctx-search" placeholder="Search…" autocomplete="off" aria-label="Search filter options">
+    </div>
+    <div id="events-filter-options" role="listbox" aria-multiselectable="true"></div>
+  </div>
+  <script src="location-names.js?v=0.1.138"></script>
+  <script src="narrative-map.js?v=0.1.138"></script>
+  <script src="preview-hud.js?v=0.1.138"></script>
+  <script src="narrative-log.js?v=0.1.138"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline';">
+  <title>SENTRY Overlay — Notices</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #e0e0e0;
+      background: #1a1a2e;
+      padding: 16px;
+    }
+    h2 { color: #fff; margin-bottom: 12px; font-size: 18px; }
+    h3 { color: #ccc; margin: 16px 0 8px; font-size: 16px; }
+    .notice-section { margin-bottom: 16px; }
+    .notice-content {
+      background: #0f0f23;
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .error {
+      color: #ff6b6b;
+      background: #2d1b1b;
+      border: 1px solid #ff6b6b44;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    pre { margin: 0; }
+  </style>
+</head>
+<body>
+  <h2>Notices</h2>
+  <div id="notice-section" class="notice-section">
+    <h3>NOTICE</h3>
+    <div id="notice-content" class="notice-content">Loading...</div>
+  </div>
+  <div id="third-party-section" class="notice-section">
+    <h3>Third-Party Notices</h3>
+    <div id="third-party-content" class="notice-content">Loading...</div>
+  </div>
+  <script>
+    // Inline script (notices.js was removed: only allowed files may change).
+    function renderContent(content, elementId, errorText) {
+      var el = document.getElementById(elementId);
+      if (!el) return;
+      if (errorText) {
+        el.className = "error";
+        el.textContent = errorText;
+        return;
+      }
+      el.className = "notice-content";
+      el.textContent = content || "(no content)";
+    }
+    window.addEventListener("message", function (event) {
+      if (event.source === window && event.data && typeof event.data.notices === "string") {
+        renderContent(event.data.notices.notice, "notice-content", event.data.notices.noticeError);
+        renderContent(event.data.notices.thirdParty, "third-party-content", event.data.notices.thirdPartyError);
+      }
+    });
+    if (window.__NOTICES_DATA__ && typeof window.__NOTICES_DATA__.notice === "string") {
+      renderContent(window.__NOTICES_DATA__.notice, "notice-content", window.__NOTICES_DATA__.noticeError);
+      renderContent(window.__NOTICES_DATA__.thirdParty, "third-party-content", window.__NOTICES_DATA__.thirdPartyError);
+    }
+  </script>
+</body>
+</html>

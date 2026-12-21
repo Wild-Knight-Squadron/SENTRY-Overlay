@@ -1,0 +1,164 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTRY Overlay — Control panel</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="icon" href="icon.png" type="image/png">
+</head>
+<body class="contacts-window" data-density="standard">
+  <div class="app contacts-app">
+    <header id="hud-chrome" class="hud-chrome" hidden>
+      <div class="hud-chrome-row">
+        <div class="hud-brand">
+          <span class="hud-diamond" aria-hidden="true"></span>
+          <strong>CONTACTS</strong>
+          <span class="hud-role">Control panel</span>
+          <span id="hud-count" class="hud-count">000</span>
+        </div>
+        <div class="hud-drag" aria-hidden="true"></div>
+        <div class="hud-mode">
+          <button type="button" id="hud-overlay-chip" class="hud-chip hud-chip-overlay is-disabled" title="Show the in-game overlay grid over the game (this window stays visible)" aria-label="Game overlay disabled" aria-pressed="false">Overlay: Disabled</button>
+          <span id="hud-overlay-hotkey-hint" class="hud-hotkey-hint" hidden role="status"></span>
+          <button type="button" id="hud-btn-close" class="hud-x" title="Hide">×</button>
+        </div>
+      </div>
+      <nav id="hud-nav" class="hud-nav">
+        <button type="button" class="nav-sq" data-hud-panel="contacts" title="Contacts" aria-label="Contacts"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 7.2A2.4 2.4 0 1 0 6 2.4a2.4 2.4 0 0 0 0 4.8zm5.2 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM1.6 13.8c0-2.2 1.9-3.6 4.4-3.6 2.5 0 4.4 1.4 4.4 3.6v.8H1.6v-.8zm8 .2c.7-.5 1.2-1.1 1.5-1.9.8.3 1.8.8 2.5 1.6.4.4.6.9.6 1.4v.7H9.6V14z"/></svg><span class="nav-label">Contacts</span></button>
+        <button type="button" class="nav-sq" data-hud-panel="search" title="Search" aria-label="Search"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.6 2a4.6 4.6 0 1 1 3.3 8L13.7 13.8 12.8 14.7 9 11a4.6 4.6 0 0 1-2.4-9zm0 1.3a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z"/></svg><span class="nav-label">Search</span></button>
+        <button type="button" class="nav-sq" data-hud-panel="streams" title="Data: what your Overlay takes in and sends out" aria-label="Data"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 3h4v3H1V3zm0 7h4v3H1v-3zm10-7h4v3h-4V3zm0 7h4v3h-4v-3zM5 4h2.2c1 0 1.8.8 1.8 1.8v4.4c0 1 .8 1.8 1.8 1.8H11v-1.2h-.2a.6.6 0 0 1-.6-.6V5.8C10.2 4.1 8.9 2.8 7.2 2.8H5V4zm0 7.6h1.2V10H5v1.6zM9 7.4h2V8.6H9z"/></svg><span class="nav-label">Data</span></button>
+        <button type="button" class="nav-sq" data-hud-panel="events" title="Events: what is happening around you" aria-label="Events"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2h10v12H3V2zm1.2 1.2v9.6h7.6V3.2H4.2zM5.2 5h5.6v1H5.2V5zm0 2.2h5.6v1H5.2v-1zm0 2.2h4v1h-4v-1z"/></svg><span class="nav-label">Events</span></button>
+        <button type="button" class="nav-sq" data-hud-panel="settings" title="Options" aria-label="Options"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 1.1h3.6l.3 1.5c.5.2.9.4 1.3.7l1.4-.6 1.8 1.8-.6 1.4c.3.4.5.8.7 1.3l1.5.3v3.6l-1.5.3c-.2.5-.4.9-.7 1.3l.6 1.4-1.8 1.8-1.4-.6c-.4.3-.8.5-1.3.7l-.3 1.5H6.2l-.3-1.5c-.5-.2-.9-.4-1.3-.7l-1.4.6-1.8-1.8.6-1.4c-.3-.4-.5-.8-.7-1.3L.1 9.8V6.2l1.5-.3c.2-.5.4-.9.7-1.3l-.6-1.4 1.8-1.8 1.4.6c.4-.3.8-.5 1.3-.7l.3-1.5zM8 5.1A2.9 2.9 0 1 0 8 10.9 2.9 2.9 0 0 0 8 5.1z"/></svg><span class="nav-label">Options</span></button>
+        <button type="button" class="nav-sq" id="hud-btn-battle" data-hud-panel="battle" title="Battle" aria-label="Battle"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2.2 12.6 6.8 8l1.1 1.1-4.6 4.6-1.1-1.1zm8.4-8.4 1.1 1.1L8.9 8 7.8 6.9l2.8-2.7zM3.4 2.2l10.4 10.4-1.1 1.1L2.3 3.3 3.4 2.2zm7.8 0 2.4 2.4-1.1 1.1-2.4-2.4 1.1-1.1zM2.2 10.8l1.1 1.1-2 2-1.1-1.1 2-2z"/></svg><span class="nav-label">Battle</span></button>
+      </nav>
+      <div id="hud-tabs" class="hud-tabs">
+        <label class="contacts-view-field" for="hud-contacts-view">
+          <span>View</span>
+          <select id="hud-contacts-view" aria-label="Overlay contacts view">
+            <option value="combined">Combined</option>
+            <option value="split-v">Split vertically</option>
+            <option value="players">Just players</option>
+            <option value="ships">Just ships</option>
+          </select>
+        </label>
+        <button type="button" id="hud-tab-players" data-tab="players" class="is-on" hidden>Players</button>
+        <button type="button" id="hud-tab-ships" data-tab="ships" hidden>Ships</button>
+      </div>
+    </header>
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><img src="icon.png" alt=""></span>
+        <div class="brand-text">
+          <strong>SENTRY</strong>
+          <span id="chrome-title-kind">Contacts</span>
+        </div>
+      </div>
+      <div class="titlebar-drag" data-win-drag title="Drag"></div>
+      <div class="title-actions">
+        <button type="button" id="data-pill" class="data-pill" data-state="ok" title="What your Overlay reads and sends. Click to open Data.">● Data: OK</button>
+        <div class="nav-sq-row" id="chrome-nav">
+          <button type="button" class="nav-sq" id="btn-contacts" data-hud-panel="contacts" title="Contacts" aria-label="Contacts"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 7.2A2.4 2.4 0 1 0 6 2.4a2.4 2.4 0 0 0 0 4.8zm5.2 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM1.6 13.8c0-2.2 1.9-3.6 4.4-3.6 2.5 0 4.4 1.4 4.4 3.6v.8H1.6v-.8zm8 .2c.7-.5 1.2-1.1 1.5-1.9.8.3 1.8.8 2.5 1.6.4.4.6.9.6 1.4v.7H9.6V14z"/></svg><span class="nav-label">Contacts</span></button>
+          <button type="button" class="nav-sq" id="btn-search" data-hud-panel="search" title="Search" aria-label="Search"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.6 2a4.6 4.6 0 1 1 3.3 8L13.7 13.8 12.8 14.7 9 11a4.6 4.6 0 0 1-2.4-9zm0 1.3a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z"/></svg><span class="nav-label">Search</span></button>
+          <button type="button" class="nav-sq" id="btn-streams" data-hud-panel="streams" title="Data: what your Overlay takes in and sends out" aria-label="Data"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 3h4v3H1V3zm0 7h4v3H1v-3zm10-7h4v3h-4V3zm0 7h4v3h-4v-3zM5 4h2.2c1 0 1.8.8 1.8 1.8v4.4c0 1 .8 1.8 1.8 1.8H11v-1.2h-.2a.6.6 0 0 1-.6-.6V5.8C10.2 4.1 8.9 2.8 7.2 2.8H5V4zm0 7.6h1.2V10H5v1.6zM9 7.4h2V8.6H9z"/></svg><span class="nav-label">Data</span></button>
+          <button type="button" class="nav-sq" id="btn-events" data-hud-panel="events" title="Events: what is happening around you" aria-label="Events"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2h10v12H3V2zm1.2 1.2v9.6h7.6V3.2H4.2zM5.2 5h5.6v1H5.2V5zm0 2.2h5.6v1H5.2v-1zm0 2.2h4v1h-4v-1z"/></svg><span class="nav-label">Events</span></button>
+          <button type="button" class="nav-sq" id="btn-settings" data-hud-panel="settings" title="Options" aria-label="Options"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 1.1h3.6l.3 1.5c.5.2.9.4 1.3.7l1.4-.6 1.8 1.8-.6 1.4c.3.4.5.8.7 1.3l1.5.3v3.6l-1.5.3c-.2.5-.4.9-.7 1.3l.6 1.4-1.8 1.8-1.4-.6c-.4.3-.8.5-1.3.7l-.3 1.5H6.2l-.3-1.5c-.5-.2-.9-.4-1.3-.7l-1.4.6-1.8-1.8.6-1.4c-.3-.4-.5-.8-.7-1.3L.1 9.8V6.2l1.5-.3c.2-.5.4-.9.7-1.3l-.6-1.4 1.8-1.8 1.4.6c.4-.3.8-.5 1.3-.7l.3-1.5zM8 5.1A2.9 2.9 0 1 0 8 10.9 2.9 2.9 0 0 0 8 5.1z"/></svg><span class="nav-label">Options</span></button>
+          <button type="button" class="nav-sq" id="btn-battle" data-hud-panel="battle" title="Battle" aria-label="Battle"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2.2 12.6 6.8 8l1.1 1.1-4.6 4.6-1.1-1.1zm8.4-8.4 1.1 1.1L8.9 8 7.8 6.9l2.8-2.7zM3.4 2.2l10.4 10.4-1.1 1.1L2.3 3.3 3.4 2.2zm7.8 0 2.4 2.4-1.1 1.1-2.4-2.4 1.1-1.1zM2.2 10.8l1.1 1.1-2 2-1.1-1.1 2-2z"/></svg><span class="nav-label">Battle</span></button>
+        </div>
+        <button type="button" id="btn-log" class="chip-btn" aria-pressed="false" title="Tail Game.log">Log</button>
+        <button type="button" id="btn-reader" class="chip-btn" aria-pressed="false" title="Name reader">Reader</button>
+        <label class="contacts-view-field" for="contacts-view">
+          <span>View</span>
+          <select id="contacts-view" aria-label="Classic contacts view">
+            <option value="combined">Combined</option>
+            <option value="split-v">Split players + ships vertically</option>
+            <option value="split-h">Split players + ships horizontally</option>
+            <option value="players">Just players</option>
+            <option value="ships">Just ships</option>
+          </select>
+        </label>
+        <span id="tab-wrap" hidden>
+          <button type="button" id="tab-players" class="chip-btn is-on" data-tab="players">Players</button>
+          <button type="button" id="tab-ships" class="chip-btn" data-tab="ships">Ships</button>
+        </span>
+        <button type="button" id="btn-close" class="icon-btn danger" title="Close">×</button>
+      </div>
+    </header>
+
+    <div id="quick-bar" class="quick-bar" role="toolbar" aria-label="Quick bar"><span id="qb-pre" class="qb-group"></span><span id="qb-text" class="qb-group qb-grow"></span><span id="qb-btns" class="qb-group"></span></div>
+    <div id="update-banner" class="update-banner" hidden>
+      <span id="update-text"></span>
+      <button type="button" id="btn-apply-update" hidden>Install and restart</button>
+    </div>
+
+    <div id="contacts-panes" class="contacts-panes" data-layout="combined">
+      <div class="contacts-pane" data-pane="players">
+        <h3 class="pane-label">Players</h3>
+        <div class="contacts-table-wrap">
+          <table id="players-table" class="contacts-table">
+            <thead id="players-head"></thead>
+            <tbody id="players-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="contacts-pane" data-pane="ships">
+        <h3 class="pane-label">Ships</h3>
+        <div class="contacts-table-wrap">
+          <table id="ships-table" class="contacts-table">
+            <thead id="ships-head"></thead>
+            <tbody id="ships-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <details id="area-intel" class="area-intel" hidden>
+      <summary>Area intel <span id="area-intel-count" class="muted"></span></summary>
+      <div id="area-intel-body" class="area-intel-body"></div>
+      <p class="hint">Seen in your Game.log on this PC. Sent to SENTRY only if intel sharing is on.</p>
+    </details>
+    <footer id="hud-caption" class="hud-caption" hidden></footer>
+  </div>
+  <div id="qb-menu" class="ctx-menu qb-menu" role="menu" hidden></div>
+  <div id="ctx-menu" class="ctx-menu" hidden></div>
+  <div id="ctx-modal" class="ctx-modal" hidden>
+    <form id="ctx-form" class="ctx-modal-card">
+      <h3 id="ctx-modal-title">Note</h3>
+      <p id="ctx-modal-hint" class="hint"></p>
+      <textarea id="ctx-modal-text" rows="5" maxlength="4000" required></textarea>
+      <div id="ctx-share-wrap" hidden>
+        <label class="share-with-field">Share with <span class="muted">(empty = private)</span>
+          <div data-dissem-picker="share"></div>
+          <div class="intel-ac-chips" data-chips="share"></div>
+          <input class="intel-ac-input" data-ac="share" placeholder="citizens, orgs, Share Groups" autocomplete="off">
+          <div class="intel-ac-results" data-ac-results="share" hidden></div>
+        </label>
+      </div>
+      <div class="ctx-modal-actions">
+        <button type="submit" class="ghost" id="ctx-modal-ok">Save</button>
+        <button type="button" class="ghost" id="ctx-modal-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <script src="contact-model.js?v=0.1.138"></script>
+  <script src="location-names.js?v=0.1.138"></script>
+  <script src="last-seen-reports.js?v=0.1.138"></script>
+  <script src="intel-tags.js?v=0.1.138"></script>
+  <script src="wks-gate.js?v=0.1.138"></script>
+  <script src="api.js?v=0.1.138"></script>
+  <script src="org-activities.js?v=0.1.138"></script>
+  <script src="share-group.js?v=0.1.138"></script>
+  <script src="preview-hud.js?v=0.1.138"></script>
+  <script src="battle-track.js?v=0.1.138"></script>
+  <script src="contact-origin.js?v=0.1.138"></script>
+  <script src="quick-bar.js?v=0.1.138"></script>
+  <script src="org-group-avatar.js?v=0.1.138"></script>
+  <script src="contacts.js?v=0.1.138"></script>
+</body>
+</html>

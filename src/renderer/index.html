@@ -1,0 +1,97 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTRY Overlay</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="icon" href="icon.png" type="image/png">
+</head>
+<body>
+  <div class="app">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><img src="icon.png" alt=""></span>
+        <div class="brand-text">
+          <strong>SENTRY</strong>
+          <span>Search</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <span id="clickthrough-state" class="clickthrough-chip" hidden></span>
+        <button type="button" id="btn-log" class="chip-btn" aria-pressed="false" title="Tail Game.log">Log</button>
+        <button type="button" id="btn-reader" class="chip-btn" aria-pressed="false" title="Name reader">Reader</button>
+        <button type="button" id="btn-contacts" class="icon-btn" title="Contacts">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+        </button>
+        <button type="button" id="btn-pin" class="icon-btn" title="Pin (keep on top)" aria-pressed="false">📌</button>
+        <button type="button" id="btn-settings" class="icon-btn" title="Settings">⚙</button>
+        <button type="button" id="btn-min" class="icon-btn" title="Minimize">–</button>
+        <button type="button" id="btn-close" class="icon-btn danger" title="Close">×</button>
+      </div>
+    </header>
+    <div id="pane-qb" class="quick-bar pane-qb" role="toolbar" aria-label="Search quick bar"></div>
+
+    <div id="update-banner" class="update-banner" hidden>
+      <span id="update-text"></span>
+      <button type="button" id="btn-apply-update" hidden>Install and restart</button>
+    </div>
+
+    <form id="search-form" class="search-row" autocomplete="off">
+      <input id="search-input" type="text" minlength="2" placeholder="Search citizen handle or name…" autofocus>
+      <div class="search-scope" role="group" aria-label="Search scope">
+        <button type="button" id="scope-citizens" data-scope="citizens" class="is-on">Citizens</button>
+        <button type="button" id="scope-orgs" data-scope="orgs">Orgs</button>
+        <button type="button" id="scope-all" data-scope="all">All</button>
+      </div>
+      <button type="submit">Look up</button>
+    </form>
+
+    <div id="search-recent" class="search-recent" hidden></div>
+    <div id="status" class="status" hidden></div>
+    <div id="scan-state" class="scan-state" hidden></div>
+    <div id="results" class="results" hidden></div>
+    <div id="intel-feed-inline" class="intel-feed-inline" hidden></div>
+    <article id="my-ship-panel" class="my-ship-panel" hidden aria-label="My Ship"></article>
+    <div id="warning-toasts" class="warning-toasts" role="status" aria-live="polite" hidden></div>
+    <article id="brief" class="brief" hidden></article>
+
+    <footer class="footer">
+      <button type="button" class="linkish" id="add-contact-report">Add Contact Report</button>
+      <button type="button" class="linkish" id="open-intel-feed">Intel</button>
+      <a href="https://sentry.wildknightsquadron.com/overlay.html" data-external>Docs</a>
+    </footer>
+  </div>
+  <script src="brief-fields.js?v=0.1.138"></script>
+  <script src="contact-model.js?v=0.1.138"></script>
+  <script src="intel-tags.js?v=0.1.138"></script>
+  <script src="common-words.js?v=0.1.138"></script>
+  <script src="name-parse.js?v=0.1.138"></script>
+  <script src="name-tag-type.js?v=0.1.138"></script>
+  <script src="name-tag-info.js?v=0.1.138"></script>
+  <script src="chat-region.js?v=0.1.138"></script>
+  <script src="ocr-budget.js?v=0.1.138"></script>
+  <script src="wks-gate.js?v=0.1.138"></script>
+  <script src="api.js?v=0.1.138"></script>
+  <script src="org-activities.js?v=0.1.138"></script>
+  <script src="share-group.js?v=0.1.138"></script>
+  <script src="dissemination-picker.js?v=0.1.138"></script>
+  <script src="ocr.js?v=0.1.138"></script>
+  <script src="avatar-proxy.js?v=0.1.138"></script>
+  <script src="mention.js?v=0.1.138"></script>
+  <script src="intel-feed.js?v=0.1.138"></script>
+  <script src="preview-hud.js?v=0.1.138"></script>
+  <script src="my-ship-panel.js?v=0.1.138"></script>
+  <script src="warning-toasts.js?v=0.1.138"></script>
+  <div id="pane-qb-menu" class="ctx-menu qb-menu" role="menu" hidden></div>
+  <script src="quick-bar.js?v=0.1.138"></script>
+  <script src="app.js?v=0.1.138"></script>
+</body>
+</html>

@@ -1,12 +1,22 @@
-# Compiled releases are GitHub Release assets, never git commits.
-*.AppImage
-*.AppImage.zsync
-*.deb
-*.rpm
-*.tar.gz
-*.zip
-*.exe
-*.msi
 node_modules/
-src/
 dist/
+.cache/
+*.log
+.DS_Store
+
+downloads/*.zip
+*.zip
+release/
+releases/
+.env
+downloads/*.tar.gz
+*.tar.gz
+squashfs-root/
+
+# Staged-tree scan config (lives outside the repo)
+gitleaks*.toml
+*denylist*.txt
+.gitleaks*
+native/iris-wasm/target/
+
+src/renderer/iris-reader/iris.wasm

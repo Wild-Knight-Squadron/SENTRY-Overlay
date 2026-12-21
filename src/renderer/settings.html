@@ -1,0 +1,485 @@
+<!--
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTRY Overlay — Options</title>
+  <link rel="stylesheet" href="styles.css?v=0.1.138">
+  <link rel="stylesheet" href="overlay-config-panel.css?v=0.1.138">
+  <link rel="icon" href="icon.png" type="image/png">
+</head>
+<body class="settings-window" data-density="standard">
+  <div class="app settings-app">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><img src="icon.png" alt=""></span>
+        <div class="brand-text">
+          <strong>SENTRY</strong>
+          <span>Options</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button type="button" id="btn-close" class="icon-btn danger" title="Close">×</button>
+      </div>
+    </header>
+
+
+    <nav class="settings-tabs" role="tablist" aria-label="Options">
+      <button type="button" role="tab" id="tab-appearance" data-tab="appearance" aria-selected="true">Appearance</button>
+      <button type="button" role="tab" id="tab-windows" data-tab="windows">Windows &amp; HUD</button>
+      <button type="button" role="tab" id="tab-overlayconfig" data-tab="overlayconfig">Overlay Configuration</button>
+      <button type="button" role="tab" id="tab-brief" data-tab="brief">Profile brief</button>
+      <button type="button" role="tab" id="tab-account" data-tab="account">Account &amp; Updates</button>
+      <button type="button" role="tab" id="tab-telemetry" data-tab="telemetry">Game telemetry</button>
+      <button type="button" role="tab" id="tab-privacy" data-tab="privacy">Data &amp; Privacy</button>
+      <button type="button" role="tab" id="tab-about" data-tab="about">About</button>
+    </nav>
+
+    <div class="settings-body">
+      <section id="panel-appearance" class="settings-panel" data-panel="appearance">
+        <h2>Appearance</h2>
+        <p class="hint">What the Overlay takes in and sends out (Game.log, name reader, chats, sharing, debug uploads) is set in the <strong>Data</strong> tab next to Contacts.</p>
+        <label class="field">
+          <span>Opacity <em id="opacity-val">92%</em></span>
+          <input id="opacity" type="range" min="25" max="100" value="92">
+        </label>
+        <div class="presets">
+          <button type="button" data-preset="compact">Compact</button>
+          <button type="button" data-preset="standard">Standard</button>
+          <button type="button" data-preset="wide">Wide</button>
+        </div>
+        <p class="hint">Compact, Standard, and Wide change list density (row height, type, padding). Compact hides player and org avatars. They do not resize the window. Free-resize also flips portrait/landscape automatically.</p>
+        <label class="field">
+          <span>Drawer side</span>
+          <select id="drawer-side">
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </label>
+        <p class="hint">Search, Data, Options, Events, and Battle open as a drawer on this side. The overlay grows if the drawer would clip, then restores when you close it.</p>
+        <label class="toggle">
+          <input id="reduce-animation" type="checkbox">
+          <span>Reduce animation</span>
+        </label>
+        <p class="hint">Off by default. Turns off the moving particles and flicker in the Data view and keeps static counters and status colors. Also on automatically when your system asks for reduced motion.</p>
+        <label class="toggle">
+          <input id="show-org-activities" type="checkbox">
+          <span>Show org activities</span>
+        </label>
+        <p class="hint">Off by default. Shows an org's activities (for example Piracy, Medical, Trading) as colored chips on contact rows and brief cards. Red: harmful, green: helpful, blue: neutral.</p>
+        <label class="toggle">
+          <input id="show-org-group-avatars" type="checkbox" checked>
+          <span>Show org avatars on grouped player list</span>
+        </label>
+        <p class="hint">On by default. When Contacts is grouped by org, each org header shows that org's avatar (from SENTRY). Missing logos use initials. Avatars load in the background and are held in memory for this session only (not cached on disk).</p>
+        <label class="field">
+          <span>Event timestamps</span>
+          <select id="event-log-time-mode">
+            <option value="relative">Relative (9 minutes ago)</option>
+            <option value="exact">Exact (21:09)</option>
+          </select>
+        </label>
+        <p class="hint">On the Events view. Hover a time to see the other form. Remembered on this PC.</p>
+        <h3>Search</h3>
+        <label class="toggle">
+          <input id="search-citizens-only" type="checkbox" checked>
+          <span>Search citizens only</span>
+        </label>
+        <p class="hint">On by default. Turn off (or use All next to search) to include organization SIDs and names.</p>
+        <label class="field">
+          <span>After opening a profile</span>
+          <select id="after-open">
+            <option value="keep">Keep the result list</option>
+            <option value="shrink">Shrink the result list</option>
+            <option value="close">Close the result list</option>
+          </select>
+        </label>
+        <p class="hint">Close is the default: on a small overlay the list would bury the profile. Search again or press back to see it.</p>
+        <h3>Contacts</h3>
+        <label class="field">
+          <span>Overlay contacts view</span>
+          <select id="contacts-layout-overlay">
+            <option value="combined">Combined</option>
+            <option value="split-v">Split vertically</option>
+            <option value="players">Just players</option>
+            <option value="ships">Just ships</option>
+          </select>
+        </label>
+        <p class="hint">Combined lists both players and ships on the glass HUD. Split vertically puts them side by side. Just players / just ships show only that list.</p>
+        <label class="field">
+          <span>Classic contacts view</span>
+          <select id="contacts-layout-classic">
+            <option value="combined">Combined</option>
+            <option value="split-v">Split players + ships vertically</option>
+            <option value="split-h">Split players + ships horizontally</option>
+            <option value="players">Just players</option>
+            <option value="ships">Just ships</option>
+          </select>
+        </label>
+        <p class="hint">Classic Contacts is a normal desktop window: Close ×, always clickable, no game-overlay toggle. Combined / split / players / ships all stay in that one window.</p>
+        <label class="toggle">
+          <input id="color-by-reputation" type="checkbox">
+          <span>Color by reputation</span>
+        </label>
+        <p class="hint">Off by default. When on, player rows with a reputation score fade from red (0) to green (100). Rows without reputation keep association and party colors.</p>
+        <label class="field">
+          <span>Contacts text size <em id="contacts-scale-val">100%</em></span>
+          <input id="contacts-scale" type="range" min="80" max="160" value="100">
+        </label>
+        <h3>Player columns</h3>
+        <div id="contact-columns" class="field-list"></div>
+        <h3>Ship columns</h3>
+        <div id="ship-columns" class="field-list"></div>
+      </section>
+
+      <section id="panel-windows" class="settings-panel" data-panel="windows" hidden>
+        <h2>Windows &amp; HUD</h2>
+        <p class="hint">The main window and its sister windows are a normal <strong>control panel</strong>, meant for a second monitor, away from the game. The in-game overlay is a separate window over the game: in play mode it is always click-through (it never captures the mouse) and only takes the mouse in <strong>config mode</strong>. Toggle it with <strong>Overlay: Enabled / Disabled</strong> on the main window.</p>
+        <label class="toggle">
+          <input id="always-on-top" type="checkbox">
+          <span>Keep control panel on top</span>
+        </label>
+        <p class="hint">Off by default. This affects only the control panel and its sister windows: when on, they stay on top of other windows; when off, they are normal top-level windows and clicking another window raises it in front. Hover, focus and blur never change z-order. The Pin button on the main window chrome toggles the same setting. Sister Overlay windows always stay clickable. The in-game overlay is separate: while it is enabled it always stays on top of the game window, and this setting never changes that.</p>
+        <label class="toggle">
+          <input id="open-at-login" type="checkbox">
+          <span>Start with the system</span>
+        </label>
+        <p class="hint">Off by default. Minimize and close send the control panel to the tray; quit from the tray icon.</p>
+        <label class="toggle">
+          <input id="contacts-auto-open" type="checkbox" checked>
+          <span>Open Contacts when the name reader starts</span>
+        </label>
+        <label class="toggle">
+          <input id="auto-open-targeted" type="checkbox" checked>
+          <span>Open the targeted player brief automatically</span>
+        </label>
+        <h2>In-game overlay <span class="beta-badge">Beta</span></h2>
+        <p class="hint">Optional composited window over the Star Citizen game window, separate from the control panel. It is a separate process — no DLL injection, no DirectX/Vulkan hooks. Supported path is <strong>borderless or windowed</strong>. Exclusive fullscreen is unsupported (best-effort only; Windows will cover any external overlay).</p>
+        <label class="toggle">
+          <input id="hud-enabled" type="checkbox">
+          <span>Enable in-game HUD <span class="beta-badge">Beta</span></span>
+        </label>
+        <p class="hint" id="hud-platform-note" hidden>The game overlay is a grid drawn over the Star Citizen window. In play mode it is always click-through; it only takes the mouse in config mode. On Windows it attaches to the game window; on Linux (X11 or XWayland, including Wine and Proton) it follows the game window when X11 tools (wmctrl, xprop, xdotool) are available. If window detection is not possible on this session, the overlay falls back to a chosen monitor and says so here.</p>
+        <p class="hint">Off by default. The <strong>Overlay: Enabled / Disabled</strong> button on the main window shows or hides this layer. When on, a transparent grid is drawn over the game window on Windows, or over the game window (or a chosen monitor) on Linux. In play mode the overlay is always click-through; there is no setting to change that. Close Overlay to the tray if you only want the HUD.</p>
+        <p class="ocp-row">
+          <button type="button" id="btn-open-overlay-config" class="ocp-btn">Open Overlay Configuration</button>
+          <span class="hint">Overlay-only settings (widget membership, name reader tags and their fields, overlay position) live in the Overlay Configuration tab.</span>
+        </p>
+        <label class="field">
+          <span>Config mode hotkey</span>
+          <input id="hud-editor-hotkey" type="text" spellcheck="false" placeholder="CommandOrControl+Shift+S">
+        </label>
+        <p class="hint">Default <strong>Ctrl+Shift+S</strong> (CommandOrControl+Shift+S). When the game overlay is enabled, this hotkey turns <strong>config mode</strong> on and off over the game: the overlay becomes directly interactable so widgets can be arranged (grid, add/remove/move/resize contact chips and intel toasts) and widget opacity is raised for editing. Press the hotkey again, or press <strong>Esc</strong>, to return to play: play mode is always click-through (the overlay never captures the mouse outside config mode) with lower widget opacity and no grid or chrome. The Options <strong>Overlay Configuration</strong> tab can also turn config mode on. Empty grid does not block the main Overlay window. The hotkey does nothing while the overlay is disabled. The main Overlay window is always clickable.</p>
+      </section>
+
+      <section id="panel-overlayconfig" class="settings-panel" data-panel="overlayconfig" hidden>
+        <h2>Overlay Configuration</h2>
+        <p class="hint" id="ocp-status-line">Overlay is off</p>
+        <div class="ocp-row" data-ocp-row="config-mode">
+          <button type="button" id="ocp-config-mode" class="ocp-btn" disabled>Turn config mode on</button>
+          <p class="hint" id="ocp-config-mode-hint">Turn on the in-game HUD first</p>
+        </div>
+        <p class="hint">You can also use the config mode hotkey in the game.</p>
+        <div id="ocp-tab-panel-host"></div>
+      </section>
+
+      <section id="panel-brief" class="settings-panel" data-panel="brief" hidden>
+        <h2>Profile brief</h2>
+        <p class="hint">Choose which SENTRY-API fields appear on a pinned brief and the order they render. Avatar and name stay at the top. Checked fields stay above unchecked; unchecking a field moves it to the top of the hidden list. Reputation slider, reputation value, tags view, edit tags, note feed, and add note are separate.</p>
+        <div class="brief-cols">
+          <div>
+            <h3>Citizen</h3>
+            <div id="citizen-fields" class="field-list"></div>
+            <button type="button" id="reset-citizen" class="ghost">Reset citizen defaults</button>
+          </div>
+          <div>
+            <h3>Organization</h3>
+            <div id="org-fields" class="field-list"></div>
+            <button type="button" id="reset-org" class="ghost">Reset org defaults</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-inputs" class="settings-panel" data-panel="inputs" hidden>
+        <h2>Input details</h2>
+        <p class="hint">Opened from a gear (⚙) in the Data tab. Turning inputs on or off, filters, and debug uploads live in the Data tab.</p>
+        <h3>Name reader</h3>
+        <p class="hint" id="reader-coming-soon" hidden>Sign in with NAVCOM-ID to use the name reader.</p>
+        <div id="reader-controls">
+        <p class="hint">Reads text from a selected window via the OS capture API (same class as OBS). No injection, no memory read. Off unloads the capture session and OCR worker.</p>
+        <label class="toggle">
+          <input id="scanner" type="checkbox">
+          <span>Enable name reader</span>
+        </label>
+        <label class="field">
+          <span>Capture source</span>
+          <select id="source"></select>
+        </label>
+        <label class="field">
+          <span>Name reader engine</span>
+          <select id="name-reader-engine">
+            <option value="iris">IRIS (default)</option>
+            <option value="tesseract">Tesseract (fallback)</option>
+          </select>
+        </label>
+        <div class="field" id="source-repick-row" hidden>
+          <button id="source-repick" type="button">Pick window again</button>
+          <small id="source-repick-hint">Linux: opens the system share dialog. Choose the Star Citizen window.</small>
+        </div>
+        <p class="ocp-row">
+          <button type="button" id="btn-open-overlay-config-inputs" class="ocp-btn">Open Overlay Configuration</button>
+          <span class="hint">Name tags on screen are configured in Options, Overlay Configuration.</span>
+        </p>
+        <p class="hint">HUD tags only appear after SENTRY returns a real citizen (not a 404 or stub). Location and environment words such as Elevator are ignored.</p>
+        <p class="hint">Sign in with NAVCOM-ID to use the name reader; intel tags and reputation on a tag need that sign-in. Nothing shown on a tag is sent anywhere. Run Star Citizen in <strong>borderless windowed</strong> or the overlay cannot sit on top of exclusive fullscreen.</p>
+        </div>
+        <h3>Game.log</h3>
+        <label class="toggle">
+          <input id="game-log-enabled" type="checkbox">
+          <span>Tail Game.log for extra intel</span>
+        </label>
+        <label class="field">
+          <span>Game.log path</span>
+          <input id="game-log-path" type="text" placeholder="C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\Game.log">
+        </label>
+        <button type="button" id="btn-pick-log" class="ghost">Browse…</button>
+        <button type="button" id="btn-upload-log" class="ghost">Upload Game.log for analysis</button>
+        <p class="hint" id="gamelog-upload-status"></p>
+        <div id="gamelog-crop-preview" class="gamelog-crop-preview" hidden>
+          <p class="hint">This upload includes screenshot crops from Add debug notes. Crops can show other players' names and chat. Remove any you do not want to send.</p>
+          <div id="gamelog-crop-list" class="gamelog-crop-list"></div>
+          <div class="gamelog-crop-actions">
+            <button type="button" id="btn-upload-log-confirm" class="ghost">Send Game.log</button>
+            <button type="button" id="btn-upload-log-cancel" class="ghost">Cancel</button>
+          </div>
+        </div>
+        <p class="hint">Off by default. When on, the overlay follows Game.log on this PC and adds players and ships to Contacts — nothing from Game.log is sent to SENTRY just because this is on. Empty path tries the default LIVE then PTU locations.</p>
+        <p class="hint" id="gamelog-upload-hint">The Upload button is a separate, one-time choice: it sends up to 25 MB of Game.log to SENTRY for parser review only when you click it. If you used Add debug notes, that upload also includes those notes, matching Game.log lines, and reader screenshot crops. Crops can show other players' names and chat. You can preview each crop and remove any you do not want to send.</p>
+        <p class="hint">Debug uploads are listed together in Data &gt; Outputs &gt; Debug and in Data &amp; Privacy; this is the same setting.</p>
+        <div class="debug-log-optin">
+          <label class="toggle">
+            <input id="game-log-debug-forward" type="checkbox">
+            <span>Send Game.log lines to SENTRY for parser debugging</span>
+          </label>
+          <button type="button" id="btn-delete-debug-logs" class="ghost">Delete my uploaded debug logs</button>
+        </div>
+        <p class="hint" id="debug-logs-delete-status"></p>
+        <p class="hint" id="game-log-debug-forward-hint">Off by default. Only you can turn it on, and it only runs while you are signed in. When on, the overlay sends the Game.log lines from your current game session (from the start of the session, then each new line as the game writes it) to SENTRY, along with how the parser read each line, the Contacts list it built, your handle, shard and Overlay version. We use it to find lines the parser misses. On this debug stream, on Parser unknowns, and on the one-time Upload Game.log for analysis button, session IDs, bearer tokens, cookies, API keys, OS user names, home-directory paths (including OneDrive and Wine/Proton prefixes), and the machine hostname are masked before sending. This toggle does not send earlier game sessions, files other than Game.log, screenshots, or anything while you are signed out, and nobody can switch it on for you remotely. Unknown Game.log lines the parser cannot classify are sent only while Parser unknowns is on in Data &amp; Privacy, not by this toggle. It is separate from "Tail Game.log for extra intel" and the one-time upload button. Turn it off at any time and sending stops right away. Deleting uploaded debug logs does not change this toggle.</p>
+        <h3>Lists</h3>
+        <label class="field">
+          <span>Party members and their ships</span>
+          <select id="party-filter">
+            <option value="all">Show all</option>
+            <option value="hide">Hide party</option>
+            <option value="only">Party only</option>
+          </select>
+        </label>
+        <p class="hint">Same as the Party button on the Contacts quick bar.</p>
+        <label class="toggle">
+          <input id="stow-removes-ships" type="checkbox">
+          <span>Hide stowed ships</span>
+        </label>
+        <p class="hint">On by default for new installs. Stow marks the hull as stowed; this hides those rows. Turn it off to show them again without waiting for a new sighting.</p>
+        <label class="field">
+          <span>Contact fall-off</span>
+          <select id="contacts-falloff"></select>
+        </label>
+        <p class="hint">A contact drops off the list after it has not been seen for this long. Never keeps every handle until you clear the list. The Contacts window itself is a compact table; fall-off and columns live here.</p>
+      </section>
+
+      <section id="panel-account" class="settings-panel" data-panel="account" hidden>
+        <h2>NAVCOM-ID</h2>
+        <p class="hint" id="navcom-hint">Sign in to show private notes, tags, and reputation in search, briefs, and the on-screen reader. The session stays signed in across overlay restarts until you sign out or the SENTRY session expires.</p>
+        <button type="button" id="btn-navcom" class="ghost">Sign in with NAVCOM-ID</button>
+
+        <div id="share-groups-panel" hidden>
+          <h2>Share Groups</h2>
+          <p class="hint">One place to name who intel is shared with. Private Share Groups are shortcuts only you see. Members-only Share Groups are shown to their members and notify them; nobody outside a group can see it or what is shared to it. Mark one as default so new notes and reports pre-fill. Empty stays private.</p>
+          <form id="share-group-form" class="intel-form">
+            <label class="field">Name
+              <input name="name" required placeholder="e.g. Squadron" maxlength="80" autocomplete="off">
+            </label>
+            <label class="field">Visibility
+              <select name="visibility">
+                <option value="private">Private</option>
+                <option value="public">Members only</option>
+              </select>
+            </label>
+            <label class="field">Members
+              <div class="intel-ac-chips" data-chips="sg-members"></div>
+              <input id="sg-member-input" class="intel-ac-input" data-ac="sg-members" placeholder="citizens or orgs" autocomplete="off">
+              <div class="intel-ac-results" id="sg-member-results" data-ac-results="sg-members" hidden></div>
+            </label>
+            <p class="hint">Click a chip (×) to remove a citizen or organization.</p>
+            <label class="toggle">
+              <input type="checkbox" name="is_default">
+              <span>Make this my default Share Group</span>
+            </label>
+            <button type="submit">Create Share Group</button>
+          </form>
+          <p class="hint" id="share-groups-status"></p>
+          <div id="share-groups-list"></div>
+          <h3>Share Groups you are in</h3>
+          <p class="hint">Shown when your handle or one of your orgs is a member. Only members can see these groups.</p>
+          <div id="share-groups-memberships"></div>
+          <p class="hint"><a href="https://sentry.wildknightsquadron.com/intel.html#lists" data-external>Manage group permissions on SENTRY-Web</a></p>
+        </div>
+        <h2>Updates</h2>
+        <p class="hint">Checks on startup and every 15 minutes. Stable follows the latest verified release; Testing also follows pre-release builds. Only verified hashes are applied. The banner appears only when an update is ready.</p>
+        <p class="hint">The main Overlay window is always opaque and clickable. Ctrl+Shift+S edits the in-game grid overlay when that overlay is enabled.</p>
+        <label class="field">
+          <span>Update channel</span>
+          <select id="update-channel">
+            <option value="stable">Stable (default)</option>
+            <option value="testing">Testing (pre-release builds)</option>
+          </select>
+        </label>
+        <p class="hint" id="update-channel-note">Stable offers the newest verified release. Switching to Testing can install pre-release builds; switching back offers the newest stable, and a lower version is only installed if you confirm the downgrade.</p>
+        <label class="field">
+          <span>Release</span>
+          <select id="update-release">
+            <option value="">Follow channel (latest)</option>
+          </select>
+        </label>
+        <button type="button" id="btn-refresh-releases" class="ghost">Refresh list</button>
+        <p class="hint" id="update-release-loading" hidden>Loading releases…</p>
+        <p class="hint" id="update-release-error" hidden>Could not reach GitHub. Showing the last list.</p>
+        <p class="hint" id="update-release-action"></p>
+        <p class="hint">Releases are the published builds from the official releases page. Git branches are not offered.</p>
+        <label class="field">
+          <span>Updates</span>
+          <select id="updates-mode">
+            <option value="auto">Install automatically</option>
+            <option value="ask">Ask me (show a banner)</option>
+            <option value="quiet">Don't notify me</option>
+          </select>
+        </label>
+        <p class="hint">On by default for new installs. If you already turned this off, Overlay keeps that. When an update is verified it installs and relaunches to the last search and profile. The install helper stays hidden (no console, no ping). Automatic install-and-restart applies on <strong>Windows</strong> (zip) and <strong>Linux AppImage</strong>. Debian/RPM/AUR installs update through your package manager. Tarball builds show a download link.</p>
+        <p class="hint" id="update-platform-note" hidden>This Linux build does not auto-install the Windows zip. AppImage self-updates; deb/rpm/AUR use the package manager; tarball shows a download link.</p>
+        <button type="button" id="btn-check-update">Check for updates</button>
+        <p class="hint" id="update-now">Current version shown after launch.</p>
+        <h3>Diagnostics</h3>
+        <p class="hint">Sends recent overlay log lines to SENTRY-API so a freeze or failed update can be inspected. Session tokens are stripped.</p>
+        <button type="button" id="btn-send-logs" class="ghost">Send diagnostic logs</button>
+        <p class="hint" id="log-status"></p>
+
+        <h3>Factory default</h3>
+        <p class="hint">Erases all Overlay settings and local data on this computer and restarts the Overlay as if freshly installed.</p>
+        <button type="button" id="btn-factory-default" class="danger">Factory default...</button>
+      </section>
+
+      <section id="panel-telemetry" class="settings-panel" data-panel="telemetry" hidden>
+        <h2>Game telemetry</h2>
+        <p class="hint">Reads the game's own telemetry stream over local gRPC on the loopback interface (default port 2942). Off by default; the overlay never changes any game setting for you.</p>
+        <label class="toggle">
+          <input id="game-telemetry-enabled" type="checkbox">
+          <span>Game telemetry</span>
+        </label>
+        <p class="hint" id="game-telemetry-status">Off</p>
+        <h3>Survival and ship warnings</h3>
+        <p class="hint">Local pop-ups in the main window and in the in-game HUD, built from your own telemetry. Each warning has its own switch and threshold; a warning fires once and only re-arms after the value recovers, and brief flicker never re-fires it. Nothing is sent anywhere: the warnings are computed on this PC from the local telemetry stream.</p>
+        <div id="telemetry-warnings-list"></div>
+        <h3>Enabling the game side</h3>
+        <p class="hint">The overlay only listens. The game telemetry service must be switched on in Star Citizen itself:</p>
+        <ul>
+          <li><strong>Windows:</strong> run <code>setx GRPC_CLIENT_SERVER_ENABLED true</code> once, then fully quit the RSI Launcher (including the system tray icon) and start it again so the game picks up the variable.</li>
+          <li><strong>Linux (Wine / LUG manager):</strong> add <code>GRPC_CLIENT_SERVER_ENABLED=true</code> under <code>HKCU\Environment</code> in the game's Wine prefix, then restart the launcher.</li>
+          <li><strong>Never set <code>GRPC_CLIENT_SERVER_EXTERNAL</code>.</strong> It exposes the unauthenticated game API to the whole network; the overlay only needs the loopback-only default.</li>
+        </ul>
+        <p class="hint">Status meanings: <strong>Off</strong> — switch disabled; <strong>Not enabled in game</strong> — game telemetry service not reachable, check the steps above; <strong>Waiting for spawn</strong> — connected, waiting for the game to report a session; <strong>Receiving</strong> — telemetry is flowing.</p>
+        <div id="telemetry-session-check-block" hidden>
+          <label class="toggle" title="Developer diagnostic: checks locally that the live telemetry stream and the Game.log being read come from the same game session. Nothing is uploaded, the session entity id is never logged or stored, and this does not identify anyone. Off by default.">
+            <input id="telemetry-session-check" type="checkbox">
+            <span>Same-session check (developer, off by default)</span>
+          </label>
+          <button type="button" id="btn-session-check" class="ghost">Check same game session</button>
+          <p class="hint" id="session-check-status"></p>
+        </div>
+      </section>
+
+      <section id="panel-privacy" class="settings-panel" data-panel="privacy" hidden>
+        <h2>Data &amp; Privacy</h2>
+        <p class="hint">What the Overlay sends to SENTRY and receives from it and from other users, what you can switch off, and what you have on our servers right now. Counts and Delete need NAVCOM-ID sign-in.</p>
+        <h3>Core sharing and uploads</h3>
+        <p class="hint">What the Overlay normally sends and receives, how it is tied to you, and how long we keep it.</p>
+        <div id="dp-core-cards"></div>
+
+        <div class="dp-card" data-type="geid_map">
+          <strong id="dp-geid-title">Global Identity Mapping (name players from their game IDs)</strong>
+          <label class="toggle">
+            <input id="dp-geid" type="checkbox">
+            <span>Use Global Identity Mapping: push and receive (off by default)</span>
+          </label>
+          <div id="dp-geid-text"></div>
+          <p class="hint dp-attr" data-attr="geid_map"></p>
+          <p class="hint dp-retention" data-retention="geid_map"></p>
+          <p class="hint dp-count" data-count="geid_map"></p>
+          <button type="button" class="ghost dp-delete" data-delete="geid_map">Delete my geid map contributions</button>
+          <p class="hint dp-status" data-status="geid_map"></p>
+        </div>
+
+        <div class="dp-card" data-type="archive_logs">
+          <strong>Read archived Game.logs (logbackups)</strong>
+          <label class="toggle" title="Off by default. When on, SENTRY also reads the older Game.log files Star Citizen keeps in the LIVE\logbackups folder, newest first, after your current Game.log. What it finds only fills your own contact history on this PC: nothing from it is shared, forwarded, uploaded or added to Global Identity Mapping, and players found only there are not looked up until you open one.">
+            <input id="dp-archive" type="checkbox">
+            <span>Read archived Game.logs on this PC (off by default)</span>
+          </label>
+          <label title="How far back to read archived logs, in weeks (1 to 12).">Weeks back
+            <input id="dp-archive-weeks" type="number" min="1" max="12" step="1" style="width:4em">
+          </label>
+          <p class="hint">Local only. Low priority: it pauses while live lines are being read. Progress shows in the debug line.</p>
+        </div>
+
+        <h3>Debug data (opt-in)</h3>
+        <p class="hint">Everything here is off by default and only runs while you are signed in. Debug uploads are SENTRY's lowest-priority traffic: they wait on this PC until every other request is idle and are not thrown away. Each type shows what it is tied to, how long we keep it, and how much of it you have on our servers.</p>
+        <p class="hint" id="dp-optout-note"></p>
+        <div id="dp-debug-cards"></div>
+        <button type="button" id="dp-refresh" class="ghost">Refresh counts</button>
+        <p class="hint" id="dp-status"></p>
+        <p class="hint">Items under a legal hold are kept and shown as held. Full details: <a href="https://sentry.wildknightsquadron.com/privacy.html" data-external>SENTRY Privacy Policy</a>.</p>
+      </section>
+
+      <section id="panel-about" class="settings-panel" data-panel="about" hidden>
+        <h2>About</h2>
+        <div id="about-text"></div>
+        <button type="button" id="btn-notices" class="ghost">Notices</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="factory-default-modal" class="fd-modal" hidden role="dialog" aria-modal="true" aria-labelledby="fd-modal-title">
+    <div class="fd-modal-card" id="fd-modal-card">
+      <h3 id="fd-modal-title">Erase everything and restart?</h3>
+      <div id="fd-modal-body"></div>
+      <label class="field" for="fd-confirm-input">Type <strong>FACTORY DEFAULT</strong> to confirm</label>
+      <input id="fd-confirm-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="fd-modal-title">
+      <p class="hint" id="fd-modal-status" role="status"></p>
+      <div class="fd-modal-actions">
+        <button type="button" id="fd-btn-cancel" class="ghost">Cancel</button>
+        <button type="button" id="fd-btn-erase" class="danger" disabled>Erase and restart</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="brief-fields.js?v=0.1.138"></script>
+  <script src="contact-model.js?v=0.1.138"></script>
+  <script src="warning-toasts.js?v=0.1.138"></script>
+  <script src="api.js?v=0.1.138"></script>
+  <script src="debug-logs-delete.js?v=0.1.138"></script>
+  <script src="data-privacy.js?v=0.1.138"></script>
+  <script src="share-group.js?v=0.1.138"></script>
+  <script src="preview-hud.js?v=0.1.138"></script>
+  <script src="quick-bar.js?v=0.1.138"></script>
+  <script src="overlay-config-panel.js?v=0.1.138"></script>
+  <script src="factory-default-modal.js?v=0.1.138"></script>
+  <script src="settings.js?v=0.1.138"></script>
+</body>
+</html>

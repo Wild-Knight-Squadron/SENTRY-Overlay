@@ -1,0 +1,125 @@
+/*
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ */
+/* 0.1.119 Data view (overlay-data-sources-ux.md 13). */
+.data-window{--df-bg:#070b14;--df-glass:rgba(18,28,48,.55);--df-line:rgba(120,160,220,.18);--df-gamelog:#00e5ff;--df-chat:#b388ff;--df-party:#69f0ae;--df-reader:#ffd740;--df-ships:#40c4ff;--df-kill:#ff5c8a;--df-shared:#ff9e40;--df-assoc:#e0e0e0;--df-ok:#00e676;--df-warn:#ffc400;--df-err:#ff1744;--df-font-mono:"JetBrains Mono",Consolas,monospace}
+.df-app{display:flex;flex-direction:column;height:100vh}
+.df-grid{flex:1;min-height:0;overflow:hidden;position:relative;padding:8px 10px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(0,229,255,.06),transparent 60%)}
+/* Best-fit scaling (df-fit.js): the stage keeps its natural layout and is scaled; the sizer takes the scaled size. */
+.df-grid.df-fit-scroll{overflow:auto}
+.df-fit{position:relative;overflow:clip}
+.df-stage{position:absolute;left:0;top:0;transform-origin:0 0;display:grid;grid-template-columns:minmax(230px,1fr) minmax(150px,.8fr) minmax(230px,1fr);gap:8px}
+.df-col h4{margin:2px 0 6px 4px;font-size:12px;letter-spacing:.25em;opacity:.65}
+.df-flow{position:relative;min-height:220px}
+#df-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.df-core{position:sticky;top:40%;margin:0 auto;max-width:200px;border-radius:14px;border:1px solid rgba(0,229,255,.4);background:rgba(4,12,24,.75);box-shadow:0 0 24px rgba(0,229,255,.15);text-align:center;padding:10px 8px}
+.df-core-t{letter-spacing:.3em;font-size:12px;opacity:.7}
+.df-core-h{font:14px var(--df-font-mono);color:#e8f6ff;margin:4px 0;word-break:break-word}
+.df-core-steps{font:12px var(--df-font-mono);color:var(--df-gamelog)}
+.df-core-rate{font:16px var(--df-font-mono);margin-top:6px}
+.df-row{position:relative;margin-bottom:5px;padding:5px 8px 5px 36px;border-radius:8px;background:rgba(10,18,32,.6);border:1px solid var(--df-line);transition:border-color .3s,box-shadow .3s;animation:df-breathe 4s ease-in-out infinite}
+.df-row.df-act{animation:none;border-color:color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--c) 22%,transparent)}
+.df-row.df-error{border-color:var(--df-err);animation:df-flick .9s steps(2) 1}
+.df-row.df-warn{border-color:color-mix(in srgb,var(--df-warn) 60%,transparent)}
+.df-row.df-off{opacity:.55;animation:none}
+.df-row.df-child{margin-left:14px}
+.df-row.df-pulse{outline:2px solid var(--df-warn);outline-offset:2px}
+@keyframes df-breathe{50%{box-shadow:0 0 10px rgba(120,160,220,.12)}}
+@keyframes df-flick{50%{opacity:.4}}
+.df-valve{position:absolute;left:8px;top:8px;width:20px;height:20px;border-radius:50%;border:2px solid var(--c,#8ab);background:transparent;cursor:pointer;padding:0;transition:transform .25s}
+.df-valve:after{content:"";position:absolute;left:7px;top:1px;width:2px;height:14px;background:var(--c,#8ab);transition:transform .25s}
+.df-valve[aria-checked="false"]{transform:rotate(-90deg);border-color:#556}
+.df-valve[aria-checked="false"]:after{background:#556}
+.df-valve[aria-checked="mixed"]:after{transform:rotate(45deg)}
+.df-valve[disabled]{cursor:default;opacity:.7}
+.df-name{font-weight:600;color:#e8f6ff}
+.df-glyph{margin-right:4px}
+.df-chip{font:12px var(--df-font-mono);padding:0 5px;border-radius:4px;border:1px solid var(--c,#8ab);color:var(--c,#8ab);margin-left:4px;white-space:nowrap}
+.df-meta{font:12px var(--df-font-mono);opacity:.8;margin-top:2px}
+.df-reason{font-size:12px;margin-top:2px}
+.df-actions{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
+.df-actions button{font-size:12px;padding:1px 8px;border-radius:4px}
+.df-actions .df-primary{background:var(--df-warn);color:#111;border:0}
+.df-row.df-error .df-actions .df-primary{background:var(--df-err);color:#fff}
+.df-gear{position:absolute;right:6px;top:4px;background:none;border:0;color:inherit;opacity:.7;cursor:pointer}
+.df-filt{font:12px var(--df-font-mono);color:var(--df-warn);margin-left:4px}
+.df-group-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;opacity:.85;margin:10px 0 4px 4px}
+.df-group-head span{flex:1;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.df-shard-head{margin-top:6px}
+.df-group-head span.df-shard-hidden{flex:0 0 auto;letter-spacing:0;text-transform:none;font-size:12px;opacity:.75}
+.df-empty{font-size:12px;opacity:.8;padding:4px 6px}
+.df-debug{margin-top:12px;border-top:1px solid var(--df-line);padding-top:6px}
+.df-avatar{width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.df-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;opacity:.65;padding:4px 10px}
+.df-tip,.df-pop{position:fixed;z-index:50;max-width:320px;background:rgba(6,12,24,.96);border:1px solid rgba(160,200,255,.3);border-radius:8px;padding:8px 10px;font-size:12px;white-space:pre-line;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.df-tip{pointer-events:none}
+.df-pop label{display:inline-flex;gap:4px;margin:2px 8px 2px 0;align-items:center}
+.df-pop .df-pop-row{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.df-panel{margin-top:4px;font-size:12px}
+.df-panel ol{margin:2px 0 2px 16px;padding:0}
+@media (prefers-reduced-motion:reduce){.df-row,.df-valve,.df-valve:after{animation:none!important;transition:none!important}}
+.df-reduced .df-row{animation:none!important}
+/* Contacts provenance chip + Data pill */
+.prov-chip{font:12px "JetBrains Mono",Consolas,monospace;padding:0 4px;border-radius:4px;border:1px solid rgba(160,200,255,.4);margin-right:4px;white-space:nowrap}
+.prov-chip.prov-shared{border-color:#ff9e40;color:#ffb46a}
+.data-pill{font-size:12px;border-radius:10px;padding:1px 8px;border:1px solid rgba(160,200,255,.3);background:transparent;color:inherit;cursor:pointer;margin-right:6px}
+.data-pill[data-state="warn"]{border-color:#ffc400}
+.data-pill[data-state="error"]{border-color:#ff1744}
+/* 0.1.120 */
+.df-row.df-idle{opacity:.8;animation:none;border-style:dashed}
+.df-caret{position:absolute;left:-2px;top:7px;font-size:12px;opacity:.7;width:10px;text-align:center}
+.df-row.df-collapsible{cursor:pointer}
+.df-row.df-collapsible .df-valve{left:12px}
+.df-pop{max-width:340px;width:320px}
+.df-pop .df-pop-sw{display:flex;gap:6px;margin:4px 0}
+.df-pop .hint{opacity:.75;margin:0 0 4px 22px;white-space:normal}
+.df-pop-filters label{display:inline-flex}
+.df-pop-list > div{display:flex;align-items:center;gap:4px;margin:2px 0}
+.df-pop-list .df-pop-sw{margin:0 0 0 auto}
+.df-pop-list + .hint, .df-pop .hint code{word-break:break-all}
+.df-sugg{display:flex;align-items:center;gap:4px;width:100%;text-align:left}
+.df-sugg small{margin-left:auto;opacity:.6}
+.df-allow-status{font-size:12px;padding:2px 6px;margin:2px 0 4px;border-radius:4px;border:1px solid var(--df-line)}
+.df-allow-status[data-kind="ok"]{border-color:var(--df-ok);color:#9ff5c4}
+.df-allow-status[data-kind="error"]{border-color:var(--df-err);color:#ff8a9e}
+.df-allow-status[data-kind="info"]{border-color:var(--df-warn);color:#ffe08a}
+.df-name .intel-kind-icon{vertical-align:-2px;margin-right:3px}
+/* 0.1.121 Identity tracker (parent) with nested Players / Ships tiles */
+.df-core{max-width:300px;text-align:left}
+.df-core .df-core-t,.df-core .df-core-h,.df-core .df-core-rate{text-align:center}
+.df-core-ents{font:12px var(--df-font-mono);text-align:center;color:#cfe;margin:2px 0 6px}
+.df-hub .df-row{margin-bottom:4px}
+.df-srcs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.df-src{font:12px var(--df-font-mono);padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.06);color:#bcd}
+.df-src b{color:#e8f6ff;font-weight:600}
+.df-src-none{opacity:.6}
+.df-row.df-flash{animation:df-hubflash .6s ease-out 1}
+@keyframes df-hubflash{0%{box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}100%{box-shadow:none}}
+.df-reduced .df-row.df-flash{animation:none!important}
+/* Global Identity Mapping: its own tile at the bottom of the diagram */
+
+/* 0.1.121 item 5: live ev/min on every tile */
+.df-epm{display:inline-block;margin-left:4px;padding:0 5px;border-radius:6px;font:12px var(--df-font-mono);background:color-mix(in srgb,var(--c) 18%,transparent);color:#e8f6ff}
+.df-epm.df-epm-off{background:rgba(255,255,255,.06);color:#9ab}
+/* 0.1.126: collapsed Intel sharing count badge; quick bar view modes */
+.df-badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 5px;border-radius:999px;background:rgba(0,180,216,.25);border:1px solid rgba(0,180,216,.6);font-size:12px;line-height:16px;text-align:center;color:#fff}
+body[data-df-view="inputs"] .df-stage,body[data-df-view="outputs"] .df-stage,body[data-df-view="sharers"] .df-stage{grid-template-columns:minmax(230px,1fr)}
+[hidden]{display:none!important}
+
+/* 0.1.126 tabbed fallback: the full diagram can't fit at the minimum readable scale */
+.df-tabs{display:flex;gap:4px;padding:0 10px 4px;flex:0 0 auto}
+.df-tabs[hidden]{display:none}
+.df-tabs button{flex:1 1 0;padding:3px 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--df-line);border-radius:6px;background:var(--df-glass);color:inherit;opacity:.7;cursor:pointer}
+.df-tabs button[aria-selected="true"]{opacity:1;border-color:var(--df-gamelog);box-shadow:inset 0 -2px 0 var(--df-gamelog)}
+.df-tabs button:disabled{opacity:.3;cursor:default}
+body.df-tabbed .df-grid{overflow-y:auto;overflow-x:hidden}
+body.df-tabbed .df-fit{width:auto!important;height:auto!important}
+body.df-tabbed .df-stage{position:static;display:block;width:auto!important;transform:none!important}
+body.df-tabbed .df-col{display:none}
+body.df-tabbed[data-df-tab="inputs"] .df-in,body.df-tabbed[data-df-tab="tracker"] .df-flow,body.df-tabbed[data-df-tab="outputs"] .df-out{display:block}
+body.df-tabbed #df-canvas{display:none}

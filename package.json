@@ -1,0 +1,28 @@
+{
+  "name": "sentry-overlay",
+  "version": "0.1.138",
+  "description": "Always-on-top SENTRY overlay for Star Citizen — search citizens/orgs and optional name reader.",
+  "main": "src/main/main.js",
+  "author": "Wild Knight Squadron",
+  "license": "GPL-3.0-only",
+  "homepage": "https://sentry.wildknightsquadron.com/overlay.html",
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win zip --x64",
+    "pack:linux": "electron-builder --linux AppImage deb rpm tar.gz --x64",
+    "test": "node scripts/run-unit-tests.js",
+    "build:iris-wasm": "bash native/iris-wasm/build.sh",
+    "test:iris-wasm": "node scripts/test_iris_wasm.js"
+  },
+  "dependencies": {
+    "dbus-next": "^0.10.2",
+    "@grpc/grpc-js": "^1.14.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "^25.1.8"
+  }
+}
