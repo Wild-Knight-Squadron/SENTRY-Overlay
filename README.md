@@ -11,7 +11,7 @@ Releases are published as [GitHub Releases](https://github.com/Wild-Knight-Squad
 ## Current release: 0.1.138 (pre-release)
 
 - **Open source under GPL-3.0-only**, with `LICENSE`, `NOTICE`, and third-party license texts in `licenses/` and `docs/THIRD-PARTY-NOTICES.md`.
-- **IRIS 2.2 is the default name reader.** Settings → **Name reader engine** switches between **IRIS (default)** and **Tesseract (fallback)**.
+- **IRIS 2.2 is the default name reader.** To switch engines: open the **Data** tab, click the gear (⚙) on the **Name reader** row, then **Capture source and chat region…**. That opens **Input details**, where **Name reader engine** chooses **IRIS (default)** or **Tesseract (fallback)**.
 - **Update channel** (Settings → Account & Updates): **Stable** (default) follows verified full releases; **Testing** also follows GitHub pre-releases.
 - **Optional local Star Citizen telemetry** (off by default): read-only and decode-only, read only on your own computer, and never shared, uploaded, or streamed to any server, computer, or other player.
 - **Sign-out cleanup:** signing out clears the name tags from the screen and the local lookup caches.
@@ -63,7 +63,7 @@ Artifacts: `dist/sentry-overlay-0.1.138-linux-x64.AppImage`, `.deb`, `.rpm`, and
 | `docs/LINUX.md` | Linux packages, apt/rpm/AUR channels, Wayland notes |
 | `docs/ARCHITECTURE.md` | Developer and UI guide: process layout, windows, IPC bridge, UI entry points, tests, API and sign-in |
 | `docs/BUILD.md` | Pinned build environment, build steps and packaging commands |
-| `docs/RELEASE.md` | Release batching, channels, and the source tarball |
+| `docs/RELEASE.md` | Release batching, channels, and where to get source |
 | `docs/ROADMAP.md` | Planned features for 0.1.139 and later |
 | `docs/ui-split.md` | Design note: control panel vs in-game overlay |
 | `CONTRIBUTING.md` | How to contribute, run checks, and sign off commits |

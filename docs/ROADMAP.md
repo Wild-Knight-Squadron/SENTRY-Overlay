@@ -21,8 +21,10 @@ page. From 0.1.138 on, Settings → Account & Updates → **Update channel** →
   in-game overlay so the most-used actions are easy to find. This work is
   tracked through GitHub issues and pull requests in this repository. The
   control panel / in-game overlay split in `docs/ui-split.md` stays in place.
-- **New public Conduct tags: "spy" and "murderhobo".** Two new negative Conduct
-  tags that lower a player's public reputation score.
+- **Planned Conduct tags (under review).** Two extra Conduct tags, `spy` and
+  `murderhobo`, are planned. Matching SENTRY-API and SENTRY-Web work is still
+  in open pull requests and has not been reviewed or shipped. Overlay would
+  show catalog tags only after that work lands. This is not settled.
 - **Signed Windows builds.** Sign the Windows release with the SignPath
   Foundation's free code signing for open-source projects, so Windows
   SmartScreen no longer warns about an unsigned build and the "More info → Run

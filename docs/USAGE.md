@@ -30,7 +30,9 @@ There is no installer and nothing is written into Star Citizen.
 The main Overlay window is a **control panel**: opaque, clickable, and meant for a second monitor, away from the game. The in-game overlay is a separate layer. See `docs/ui-split.md`.
 
 - Drag the top bar to move the control panel.
-- The gear opens a **separate options window** (tabs: Appearance, Windows & HUD, Overlay Configuration, Profile brief, Account & Updates, Data & Privacy).
+- The ⚙ on the title bar opens a **separate options window**. Tabs: Appearance, Windows & HUD, Overlay Configuration, Profile brief, Account & Updates, Game telemetry, Data & Privacy, About.
+  - **Game telemetry** is an optional, off-by-default reader for Star Citizen's local telemetry on your computer, so Overlay can show your ship and local warnings. It is never shared, uploaded, or streamed.
+  - **About** shows the Overlay license, copyright, and third-party notices.
 - The control panel’s main window is Contacts, with **Search**, **Data**, **Events**, **Options**, and **Battle** in the chrome. Double-click a player (or right-click **Open in SENTRY Search**) to open Search on that handle. **Data** / **Streams** (signed in) opens Intel Streams: who you allow to subscribe to your feed, and which senders you subscribe to. Destinations search citizens, orgs, and groups (avatar + type icon); the table shows entity type and × removes a destination. Sharing to an org or group offers your stream to those members. When someone adds you as a destination, they appear in your **Sources** list within a couple of seconds (they do not have to have Forward on yet). Org/group destination rows show how many members are overlay-active and on your shard. Source checkboxes are off-limits off-shard unless you right-click **Force enable**. Overlay only forwards events when Forward is on and a PU `shardId` is known (or the receiver force-enabled).
 - **Opacity** 25–100%.
 - **Compact** is a tight contacts list. **Standard** is a vertical dossier. **Wide** is a horizontal intel board. Resize freely — portrait stacks, landscape goes left-to-right.
@@ -153,8 +155,9 @@ Options → Account & Updates → **Factory default**. The hint: **Erases all Ov
 ## Name reader (optional)
 
 1. Set Star Citizen to **borderless windowed**.
-2. Open Settings → Enable name reader.
-   - 0.1.138: Settings → **Name reader engine** chooses **IRIS (default)** or **Tesseract (fallback)**. The change applies while the reader is running. If IRIS cannot start, the reader uses Tesseract for that session.
+2. Open the **Data** tab. On the **Name reader** row, click the gear (⚙), then **Capture source and chat region…**. That opens the **Input details** panel (it is not one of the Options tabs).
+   - Turn on **Enable name reader**.
+   - 0.1.138: **Name reader engine** chooses **IRIS (default)** or **Tesseract (fallback)**. The change applies while the reader is running. If IRIS cannot start, the reader uses Tesseract for that session.
 3. Choose the Star Citizen window in **Capture source**.
 4. Tags appear near detected text. Which types draw is set in Options → **Overlay Configuration**; see Name tags for the fields each type shows. Sign in with NAVCOM-ID to use the name reader; intel tags and reputation on a tag need that sign-in. Nothing shown on a tag is sent anywhere.
 5. Contacts opens as its own overlay (default when the reader starts). It lists last-seen handles, main org, reputation, tags, and notes. Add typed filters (dates are before/after/between; reputation is over/under/equal). Fall-off drops a name after it has not been seen for the chosen time. Right-click a player or ship: **Ignore** hides it until Overlay restarts; **Pin** / **Unpin** keeps it at the top of the sort; **Make Note** (signed in) writes a SENTRY intel note; **Add debug notes** stores your feedback plus matching Game.log lines and reader crops to go out with **Upload Game.log**. Crops can show other players' names and chat; you can preview each crop and remove any you do not want to send.
