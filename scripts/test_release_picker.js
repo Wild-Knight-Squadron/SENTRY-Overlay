@@ -149,8 +149,9 @@ function makeUpdater(overrides) {
   u.fetchGithub = (url) => {
     if (/releases$/.test(url)) return Promise.resolve(RELEASES());
     if (/SHA256SUMS/.test(url)) {
-      // verifyAgainstSums calls the fetcher SYNCHRONOUSLY (sumsText =
-      // fetcher(url), not awaited), so the sums body must be a plain string.
+      // verifyAgainstSums now AWAITS the fetcher, so both a
+      // plain string and a Promise are accepted; keep the plain string here
+      // to pin the sync-return path still works.
       const line = `${"ab".repeat(32)}  ${offeredVersion}-SENTRY-Overlay.AppImage\n`;
       return line;
     }

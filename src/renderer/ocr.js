@@ -729,7 +729,32 @@ const NameReader = (() => {
     if (TEST_HARNESS && typeof readerOpts.createWorker === "function") {
       return readerOpts.createWorker(kind);
     }
-    const Tesseract = await import("./vendor/tesseract/tesseract.esm.min.js");
+    return createTessWorkerFromVendor(kind);
+  }
+
+  // GitHub #10: unwrap the vendored tesseract.js module. The
+  // vendored file is an ES module whose only export is `default`, so a plain
+  // namespace import() yields `{ default: <tesseract.js api> }` and the old
+  // namespace call `Tesseract.createWorker(...)` threw "Tesseract.createWorker
+  // is not a function" on every create, trapping the reader in the 60 s
+  // create backoff (GitHub #10, 0-frame failure). Split into its own function
+  // with a TEST_HARNESS seam so the unwrap is covered by unit tests.
+  // Unwrap is a pure function so the test suite can pass the ACTUAL imported
+  // vendor module through it (no stub hiding the export shape).
+  function unwrapTessVendorModule(TessModule) {
+    // Accept a namespace-with-default import (the shipped vendor file) and a
+    // flat namespace object (a future vendored build that re-exports flat).
+    const Tesseract = TessModule && typeof TessModule.createWorker === "function"
+      ? TessModule
+      : (TessModule && TessModule.default);
+    if (!Tesseract || typeof Tesseract.createWorker !== "function") {
+      throw new Error("tesseract vendor module did not export createWorker");
+    }
+    return Tesseract;
+  }
+  async function createTessWorkerFromVendor(kind) {
+    const TessModule = await loadTessVendorModule();
+    const Tesseract = unwrapTessVendorModule(TessModule);
     const dirUrl = vendorDirUrlResolver();
     return Tesseract.createWorker("eng", 1, {
       // All three are file:// URLs ending in the vendor directory (or file).
@@ -747,6 +772,15 @@ const NameReader = (() => {
       cacheMethod: "none",
       logger: () => {},
     });
+  }
+
+  // Test seam: scripts/test_iris_no_tess_worker.js swaps the dynamic import
+  // for a stub namespace. Production keeps the real relative import.
+  async function loadTessVendorModule() {
+    if (TEST_HARNESS && typeof readerOpts.loadTessVendorModule === "function") {
+      return readerOpts.loadTessVendorModule();
+    }
+    return import("./vendor/tesseract/tesseract.esm.min.js");
   }
 
   async function createKindWorker(kind) {
@@ -957,19 +991,26 @@ const NameReader = (() => {
       lastFingerprint = "";
       debugCropState = Budget ? Budget.freshDebugCropState() : { lastAt: 0, windowStart: 0, windowCount: 0 };
       running = true;
-      try {
-        await ensureWorker();
-      } catch (err) {
-        if (stats) {
-          stats.errors += 1;
-          stats.lastError = String((err && (err.message || err.name)) || err).slice(0, 120);
+      // On the iris path do not demand a tesseract world worker at
+      // start — schedule the first tick right away; the tick creates what the
+      // path needs (iris worker only until the session falls back).
+      if (worldWorkerRequired()) {
+        try {
+          await ensureWorker();
+        } catch (err) {
+          if (stats) {
+            stats.errors += 1;
+            stats.lastError = String((err && (err.message || err.name)) || err).slice(0, 120);
+          }
+          noteReaderHealth("fail", `world OCR worker create failed; retry in ${Math.round((createBackoffMs.world || CREATE_BACKOFF_MIN_MS) / 1000)}s`);
+        } finally {
+          if (myRun === runId && running) {
+            if (worker) schedule();
+            else schedule(createBackoffMs.world || CREATE_BACKOFF_MIN_MS, true);
+          }
         }
-        noteReaderHealth("fail", `world OCR worker create failed; retry in ${Math.round((createBackoffMs.world || CREATE_BACKOFF_MIN_MS) / 1000)}s`);
-      } finally {
-        if (myRun === runId && running) {
-          if (worker) schedule();
-          else schedule(createBackoffMs.world || CREATE_BACKOFF_MIN_MS, true);
-        }
+      } else {
+        if (myRun === runId && running) schedule();
       }
       return;
     }
@@ -1092,6 +1133,12 @@ const NameReader = (() => {
     bindGameGate(myRun);
     watchCapture(stream, myRun);
     rlog("info", "[reader] video playing; loading OCR worker");
+    // On the iris path the tesseract world worker is not required
+    // at start; schedule immediately and let the tick create what it needs.
+    if (!worldWorkerRequired()) {
+      if (myRun === runId && running) schedule();
+      return;
+    }
     try {
       await ensureWorker();
       if (myRun === runId && worker) rlog("info", "[reader] OCR worker ready; scanning");
@@ -1410,6 +1457,16 @@ const NameReader = (() => {
     }
   }
 
+  // GitHub #10: on the iris path (and until the session falls
+  // back to tesseract) the tesseract WORLD worker must not gate the scan loop.
+  // 0.1.138 start() awaited ensureWorker() unconditionally and tick() bailed
+  // out on a missing world worker, so a broken vendored createWorker import
+  // left the reader in the 60 s create backoff and IRIS never scanned a frame.
+  // The chat worker stays required on both paths (the chat pass needs it).
+  function worldWorkerRequired() {
+    return !(nameReaderEngine === "iris" && !irisFailedThisSession);
+  }
+
   async function tick() {
     const myRun = runId;
     if (!running || !video || myRun !== runId) return;
@@ -1428,17 +1485,19 @@ const NameReader = (() => {
     let tickBlack = false;
     let skipSchedule = false;
     try {
-      try {
-        await ensureWorker();
-      } catch (err) {
-        failed = true;
-        consecutiveFailures.world += 1;
-        if (stats) {
-          stats.errors += 1;
-          stats.lastError = String((err && (err.message || err.name)) || err).slice(0, 120);
+      if (worldWorkerRequired()) {
+        try {
+          await ensureWorker();
+        } catch (err) {
+          failed = true;
+          consecutiveFailures.world += 1;
+          if (stats) {
+            stats.errors += 1;
+            stats.lastError = String((err && (err.message || err.name)) || err).slice(0, 120);
+          }
+          noteReaderHealth("fail", `world OCR worker create failed; retry in ${Math.round((createBackoffMs.world || CREATE_BACKOFF_MIN_MS) / 1000)}s`);
+          await checkConsecutiveFailures("world");
         }
-        noteReaderHealth("fail", `world OCR worker create failed; retry in ${Math.round((createBackoffMs.world || CREATE_BACKOFF_MIN_MS) / 1000)}s`);
-        await checkConsecutiveFailures("world");
       }
       try {
         await ensureChatWorker();
@@ -1452,7 +1511,7 @@ const NameReader = (() => {
         await checkConsecutiveFailures("chat");
       }
       if (myRun !== runId || !running) return;
-      if (!worker) {
+      if (worldWorkerRequired() && !worker) {
         failed = true;
         consecutiveFailures.world += 1;
         noteReaderHealth("missing", `world OCR worker missing; retry in ${Math.round((createBackoffMs.world || CREATE_BACKOFF_MIN_MS) / 1000)}s`);
@@ -1499,7 +1558,7 @@ const NameReader = (() => {
         if (tickBlack) stats.black += 1;
       }
       let chromeRects = [];
-      // : on the iris path the tesseract world worker is not needed
+      // On the iris path the tesseract world worker is not needed
       // (lazy spawn); on the tesseract path behavior is unchanged.
       if (typeof readerOpts.getChromeRects === "function") {
         try { chromeRects = (await readerOpts.getChromeRects()) || []; } catch { chromeRects = []; }
@@ -1523,10 +1582,6 @@ const NameReader = (() => {
       }
       const reticle = findReticle(canvas);
       if (myRun !== runId || !running) {
-        skipSchedule = true;
-        return;
-      }
-      if (irisPath && !worker) {
         skipSchedule = true;
         return;
       }
@@ -1556,7 +1611,17 @@ const NameReader = (() => {
           // : count the iris->tesseract fallback for the health line.
           if (stats) stats.fallbacks += 1;
           noteReaderHealth("fail", `iris world reader failed; falling back to tesseract: ${String((err && (err.message || err.name)) || err).slice(0, 80)}`);
-          if (myRun !== runId || !running || !worker) {
+          if (myRun !== runId || !running) {
+            skipSchedule = true;
+            return;
+          }
+          // After the session fell back, the tesseract world worker
+          // is required again — create it lazily now, and bail (with the normal
+          // backoff) when it cannot be created.
+          try {
+            await ensureWorker();
+          } catch { /* noteReaderHealth already ran inside ensureWorker */ }
+          if (!worker) {
             skipSchedule = true;
             return;
           }
@@ -1755,6 +1820,18 @@ const NameReader = (() => {
   if (TEST_HARNESS) {
     api._test = {
       workers() { return { world: worker, chat: chatWorker }; },
+      // Exercise the vendored-module unwrap without a real worker.
+      async spawnVendor(mod) {
+        const saved = readerOpts.loadTessVendorModule;
+        readerOpts.loadTessVendorModule = async () => mod;
+        try { return await createTessWorkerFromVendor("world"); }
+        finally { readerOpts.loadTessVendorModule = saved; }
+      },
+      // Let the test pass the ACTUAL imported vendor
+      // module through the pure unwrap (export shape, no stub).
+      unwrapVendor(TessModule) {
+        return unwrapTessVendorModule(TessModule);
+      },
       // test seams:
       engine() { return nameReaderEngine; },
       irisWorker() { return irisWorker; },

@@ -367,6 +367,10 @@ function startOpts(factory) {
   const opts = {
     video: makeVideo(),
     createWorker: (kind) => factory.create(kind),
+    // This suite predates the iris default and tests the
+    // tesseract world-worker ownership paths; pin the engine so the iris
+    // no-world-worker path does not change what is exercised.
+    nameReaderEngine: "tesseract",
     intervalMs: 800,
     onTags: (tags) => {
       scans.count += 1;

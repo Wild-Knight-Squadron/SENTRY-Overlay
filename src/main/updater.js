@@ -40,44 +40,59 @@ const {
 
 const MANIFEST_URL = "https://sentry.wildknightsquadron.com/downloads/overlay-latest.json";
 const CHECK_MS = 15 * 60 * 1000;
+// Cap on redirect hops so a redirect loop fails fast instead of
+// recursing forever.
+const MAX_REDIRECTS = 5;
 
 function currentVersion() {
   return app.getVersion();
 }
 
 // GitHub API + release asset fetch (). Redirects are followed only
-// when the target stays on the allowlist; anything else is refused.
+// when the target stays on the allowlist, over HTTPS, and within the hop
+// limit; anything else is refused. release-assets.githubusercontent.com
+// (the GitHub release asset redirect target) is on the allowlist, and the
+// hop cap turns a redirect loop into a bounded failure.
 function fetchGithub(url) {
   return new Promise((resolve, reject) => {
-    const step = (u) => {
-      const req = https.get(u, { headers: { "User-Agent": "sentry-overlay-updater/0.1" } }, (res) => {
-        if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          res.resume();
-          let next;
-          try { next = new URL(res.headers.location, u).toString(); }
-          catch { reject(new Error("bad redirect")); return; }
-          if (!allowedGithubUrl(next)) { reject(new Error("redirect host not allowed")); return; }
-          step(next).then(resolve, reject);
-          return;
-        }
-        if (res.statusCode !== 200) {
-          res.resume();
-          reject(new Error(`HTTP ${res.statusCode}`));
-          return;
-        }
-        const chunks = [];
-        res.on("data", (c) => chunks.push(c));
-        res.on("end", () => {
-          const text = Buffer.concat(chunks).toString("utf8");
-          try { resolve(JSON.parse(text)); }
-          catch { resolve(text); }
+    // Correction: step() returns a Promise that resolves to the
+    // final body (or rejects). The redirect path AWAITS the recursive call,
+    // so an allowed redirect is actually followed and a loop ends with the
+    // hop-cap error instead of a TypeError or a premature undefined resolve.
+    const step = (u, hops) => {
+      if (hops > MAX_REDIRECTS) {
+        return Promise.reject(new Error("too many redirects"));
+      }
+      return new Promise((res2, rej2) => {
+        const req = https.get(u, { headers: { "User-Agent": "sentry-overlay-updater/0.1" } }, (res) => {
+          if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            res.resume();
+            let next;
+            try { next = new URL(res.headers.location, u).toString(); }
+            catch { rej2(new Error("bad redirect")); return; }
+            if (!allowedGithubUrl(next)) { rej2(new Error("redirect host not allowed")); return; }
+            step(next, hops + 1).then(res2, rej2);
+            return;
+          }
+          if (res.statusCode !== 200) {
+            res.resume();
+            rej2(new Error(`HTTP ${res.statusCode}`));
+            return;
+          }
+          const chunks = [];
+          res.on("data", (c) => chunks.push(c));
+          res.on("end", () => {
+            const text = Buffer.concat(chunks).toString("utf8");
+            try { res2(JSON.parse(text)); }
+            catch { res2(text); }
+          });
         });
+        req.on("error", rej2);
+        req.setTimeout(20000, () => { req.destroy(new Error("timeout")); });
       });
-      req.on("error", reject);
-      req.setTimeout(20000, () => { req.destroy(new Error("timeout")); });
     };
     if (!allowedGithubUrl(url)) { reject(new Error("host not allowed")); return; }
-    step(url);
+    step(url, 0).then(resolve, reject);
   });
 }
 
@@ -147,35 +162,58 @@ function getJson(url) {
 
 function downloadAndHash(url, dest, onProgress) {
   return new Promise((resolve, reject) => {
-    const file = fs.createWriteStream(dest);
-    const hash = crypto.createHash("sha256");
-    const req = https.get(url, { headers: { "User-Agent": "sentry-overlay-updater/0.1" } }, (res) => {
-      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        file.close();
-        fs.unlink(dest, () => {
-          downloadAndHash(res.headers.location, dest, onProgress).then(resolve, reject);
+    // Correction: step() returns a Promise that resolves to the
+    // final digest (or rejects). The redirect path AWAITS the recursive
+    // call, so an allowed redirect is actually followed and a loop ends
+    // with the hop-cap error instead of a TypeError or a premature
+    // undefined resolve.
+    const step = (u, hops) => {
+      if (hops > MAX_REDIRECTS) {
+        return Promise.reject(new Error("too many redirects"));
+      }
+      return new Promise((res2, rej2) => {
+        const file = fs.createWriteStream(dest);
+        const hash = crypto.createHash("sha256");
+        const req = https.get(u, { headers: { "User-Agent": "sentry-overlay-updater/0.1" } }, (res) => {
+          if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            // Close the partial file and drop it BEFORE
+            // following the redirect, so the next step's WriteStream never
+            // races a pending unlink on the same path.
+            res.resume();
+            new Promise((done) => file.close(() => done()))
+              .then(() => new Promise((done) => fs.unlink(dest, () => done())))
+              .then(() => {
+                let next;
+                try { next = new URL(res.headers.location, u).toString(); }
+                catch { rej2(new Error("bad redirect")); return; }
+                if (!allowedGithubUrl(next)) { rej2(new Error("redirect host not allowed")); return; }
+                step(next, hops + 1).then(res2, rej2);
+              })
+              .catch(rej2);
+            return;
+          }
+          if (res.statusCode !== 200) {
+            file.close();
+            fs.unlink(dest, () => {});
+            res.resume();
+            rej2(new Error(`download HTTP ${res.statusCode}`));
+            return;
+          }
+          const total = Number(res.headers["content-length"] || 0);
+          let got = 0;
+          res.on("data", (chunk) => {
+            hash.update(chunk);
+            got += chunk.length;
+            if (onProgress && total) onProgress(got / total);
+          });
+          pipeline(res, file).then(() => res2(hash.digest("hex"))).catch(rej2);
         });
-        res.resume();
-        return;
-      }
-      if (res.statusCode !== 200) {
-        file.close();
-        fs.unlink(dest, () => {});
-        res.resume();
-        reject(new Error(`download HTTP ${res.statusCode}`));
-        return;
-      }
-      const total = Number(res.headers["content-length"] || 0);
-      let got = 0;
-      res.on("data", (chunk) => {
-        hash.update(chunk);
-        got += chunk.length;
-        if (onProgress && total) onProgress(got / total);
+        req.on("error", rej2);
+        req.setTimeout(120000, () => { req.destroy(new Error("timeout")); });
       });
-      pipeline(res, file).then(() => resolve(hash.digest("hex"))).catch(reject);
-    });
-    req.on("error", reject);
-    req.setTimeout(120000, () => { req.destroy(new Error("timeout")); });
+    };
+    if (!allowedGithubUrl(url)) { reject(new Error("host not allowed")); return; }
+    step(url, 0).then(resolve, reject);
   });
 }
 
@@ -610,6 +648,10 @@ class OverlayUpdater {
 
 module.exports = {
   OverlayUpdater,
+  // Exported for the behavioral redirect tests
+  // (fetchGithub and downloadAndHash were module-private before).
+  fetchGithub,
+  downloadAndHash,
   cmpVersion,
   currentVersion,
   getUpdateChannel,
