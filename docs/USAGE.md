@@ -2,19 +2,31 @@
 
 ## Install (Windows)
 
-1. Open **Releases** in the public SENTRY-Overlay repository and download the Windows ZIP for the published build you want. This guide describes 0.1.139, which is staged for verification.
-2. Unzip to a folder you control (for example `Documents\SENTRY Overlay`).
-3. Run `SENTRY Overlay.exe`.
-4. If SmartScreen warns about an unsigned build, verify the source and compare the archive with the release checksum before running it.
+1. Open **Releases** in the public SENTRY-Overlay repository. This guide describes **0.1.139**, a Development release published on 22 December 2026. **0.1.137** remains the stable release. **0.1.138** is an older pre-release.
+2. Download the Windows ZIP for the build you want (`sentry-overlay-0.1.139-win-x64.zip` for this Development release, or the zip from the 0.1.137 stable release if you prefer that).
+3. Unzip to a folder you control (for example `Documents\SENTRY Overlay`).
+4. Run `SENTRY Overlay.exe`.
+5. If SmartScreen warns about an unsigned build, verify the source and compare the archive with the release checksum before running it.
 
 There is no installer and nothing is written into Star Citizen.
 
 ## Install (Linux)
 
-1. Download the Linux AppImage (`sentry-overlay-<version>-linux-x64.AppImage`) (or the `.deb` / `.rpm` / tarball) from the published release, or install from the apt/dnf/zypper/AUR channels in `docs/LINUX.md`.
-2. `chmod +x` the AppImage and run it. Package installs provide `sentry-overlay` on `PATH`.
-3. The control panel supports contacts, search, settings, feed, login/NAVCOM-ID. Drag the title bar / HUD chrome to move frameless windows.
-4. **The in-game grid overlay** is toggled from **Overlay: Enabled / Disabled** on the main window (also in Options). On Windows it follows the Star Citizen window. On Linux it follows the game window when window detection is available; otherwise it uses a chosen monitor (or the primary display) and Options says so. In play mode it is always click-through. The main Overlay window is always opaque and clickable. If the config mode hotkey is not available, use Options → **Overlay Configuration** → **Turn config mode on**.
+**0.1.139** ships a Linux AppImage only. That Development release has no `.deb`, `.rpm` or tarball.
+
+1. From the **0.1.139** release, download `sentry-overlay-0.1.139-linux-x64.AppImage`.
+2. Make it executable and run it:
+
+   ```bash
+   chmod +x sentry-overlay-0.1.139-linux-x64.AppImage
+   ./sentry-overlay-0.1.139-linux-x64.AppImage
+   ```
+
+**Stable 0.1.137** (and the older 0.1.138 pre-release) also include a `.deb`, `.rpm` and tarball. You can install those from the matching release, or use the apt/dnf/zypper/AUR channels in `docs/LINUX.md`. Package installs provide `sentry-overlay` on `PATH`.
+
+The control panel supports contacts, search, settings, feed, login/NAVCOM-ID. Drag the title bar / HUD chrome to move frameless windows.
+
+**The in-game grid overlay** is toggled from **Overlay: Enabled / Disabled** on the main window (also in Options). On Windows it follows the Star Citizen window. On Linux it follows the game window when window detection is available; otherwise it uses a chosen monitor (or the primary display) and Options says so. In play mode it is always click-through. The main Overlay window is always opaque and clickable. If the config mode hotkey is not available, use Options → **Overlay Configuration** → **Turn config mode on**.
 
 `sentry-overlay://` is registered for NAVCOM return where the desktop supports it. See `docs/LINUX.md`.
 

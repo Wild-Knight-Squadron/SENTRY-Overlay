@@ -33,7 +33,7 @@ process code in `src/main/`.
 | `src/main/settings-preload.js` | Preload for the Options view. Adds the Game.log upload, folder picker, telemetry scan and one-use authentication calls for Options. |
 | `src/main/navcom-login-preload.js`, `src/main/linux-login-preload.js` | Small preloads for the NAVCOM-ID sign-in windows. |
 | `src/main/settings-defaults.js`, `settings-security.js`, `overlay-config.js` | Settings defaults, which settings the UI may see or change, and the in-game overlay configuration. |
-| `src/main/updater.js`, `updater-lib.js`, `install-type.js` | Update checks, update channels (Stable / Testing), release picker, and install-type detection. |
+| `src/main/updater.js`, `updater-lib.js`, `install-type.js` | Update checks, update channels (Stable / Development release), release picker, and install-type detection. |
 | `src/main/navcom-login.js`, `device-login.js`, `linux-auth-handoff.js`, `session-account.js` | NAVCOM-ID sign-in, the device-code fallback, the Linux browser handoff, and the signed-in account. |
 | `src/main/gamelog.js`, `gamelog-watchdog.js`, `archive-reader.js`, `parsepack.js` | Game.log tailing, parsing, and archived logs. |
 | `src/main/sc-telemetry.js`, `sc-telemetry-wire.js`, `telemetry-discovery.js`, `telemetry-session.js`, `telemetry-settings.js`, `telemetry-state.js`, `telemetry-warnings.js` | Optional local-only Star Citizen telemetry reader and its local warnings (off by default). |
