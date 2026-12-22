@@ -492,10 +492,11 @@
             <span>Update channel</span>
             <select id="update-channel">
               <option value="stable">Stable (default)</option>
-              <option value="testing">Testing (pre-release builds)</option>
+              <option value="testing">Development release</option>
             </select>
           </label>
-          <p class="hint" id="update-channel-note">Stable offers the newest verified release. Switching to Testing can install pre-release builds; switching back offers the newest stable, and a lower version is only installed if you confirm the downgrade.</p>
+          <p class="hint" id="update-channel-note">Stable offers the newest verified release. Development release also offers GitHub development releases (published as pre-releases) for rapid iteration and bug fixing. Switching back to Stable offers the newest stable, and a lower version is only installed if you confirm the downgrade.</p>
+          <p class="hint dev-release-warning" id="dev-release-warning" role="alert" hidden><strong>Warning:</strong> Development releases are for rapid iteration and bug fixing. A development release may not be stable or have passed a complete security or legal review.</p>
           <label class="field">
             <span>Release</span>
             <select id="update-release">

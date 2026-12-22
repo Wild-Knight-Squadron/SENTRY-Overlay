@@ -184,6 +184,13 @@ const RELEASE_FOLLOW_LABEL = "Follow channel (latest)";
 let releasePickerList = [];
 let releasePickerBusy = false;
 
+// Development release warning: shown whenever the development release
+// channel (stored as "testing" for backward compatibility) is selected.
+function renderDevReleaseWarning(channel) {
+  const warn = $("dev-release-warning");
+  if (warn) warn.hidden = channel !== "testing";
+}
+
 function releaseChoiceTag(choice) {
   return String((choice && choice.tag) || "");
 }
@@ -201,7 +208,8 @@ function releaseChoiceLabel(choice) {
     }
   }
   const v = tag.replace(/^v/i, "");
-  return `v${v} (${channel}${when})`;
+  const channelLabel = channel === "testing" ? "development release" : channel;
+  return `v${v} (${channelLabel}${when})`;
 }
 
 function releaseOptionsHtml(choices, selectedTag) {
@@ -508,6 +516,7 @@ function applyForm() {
   }
   if ($("updates-mode")) $("updates-mode").value = updatesModeOf(state.settings, updateApplyOk());
   if ($("update-channel")) $("update-channel").value = updateChannelOf(state.settings);
+  renderDevReleaseWarning(updateChannelOf(state.settings));
   if ($("update-release")) {
     const targetTag = state.settings && state.settings.updateTarget && state.settings.updateTarget.tag
       ? String(state.settings.updateTarget.tag)
@@ -1834,6 +1843,7 @@ function bindUi() {
   if ($("update-channel")) $("update-channel").addEventListener("change", (event) => {
     const channel = event.target.value === "testing" ? "testing" : "stable";
     event.target.value = channel;
+    renderDevReleaseWarning(channel);
     persist({ updateChannel: channel });
     if (native && native.checkUpdate) {
       native.checkUpdate().then((updateState) => renderUpdate(updateState)).catch(() => {});

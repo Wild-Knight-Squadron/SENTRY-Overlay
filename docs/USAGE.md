@@ -137,18 +137,18 @@ In config mode the overlay also draws four sample names so you can see the curre
 
 Options → Updates → **Update channel**.
 
-- **Stable (default)** offers the newest verified full release. Pre-release builds are never offered on Stable.
-- **Testing (pre-release builds)** also offers GitHub pre-releases, such as 0.1.138.
-- Switching from Testing back to Stable offers the newest stable build. If that is a lower version than the one installed, it is only installed after you confirm the downgrade.
-- Testing follows release download redirects. Every update must match its published SHA-256 before installation.
+- **Stable (default)** offers the newest verified full release. Development releases are never offered on Stable.
+- **Development release** also offers GitHub development releases (published as pre-releases), such as 0.1.138 and 0.1.139. While it is selected, Options shows a warning: development releases are for rapid iteration and bug fixing, and a development release may not be stable or have passed a complete security or legal review.
+- Switching from Development release back to Stable offers the newest stable build. If that is a lower version than the one installed, it is only installed after you confirm the downgrade.
+- Development release follows release download redirects. Every update must match its published SHA-256 before installation.
 
-Builds that are older than 0.1.138 do not have this setting. To try a pre-release from an older build, download it from the GitHub Releases page.
+Builds that are older than 0.1.138 do not have this setting. To try a development release from an older build, download it from the GitHub Releases page.
 
 ## Release picker
 
 Options → Updates → **Release**.
 
-- **Follow channel (latest)** (the empty choice) tracks **Update channel** (Stable or Testing).
+- **Follow channel (latest)** (the empty choice) tracks **Update channel** (Stable or Development release).
 - The list is published Overlay builds only. Git branches are not offered.
 - **Refresh list** reloads it. **Loading releases…** shows while that runs. If the list cannot be loaded, Overlay keeps showing the last list it had.
 - Picking a build pins that version. A lower version needs confirmation and is never installed automatically. Package-managed installs still update through the package manager; picking a release shows which version that install should provide.

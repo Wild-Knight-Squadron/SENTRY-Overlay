@@ -205,3 +205,5 @@ body.settings-window .settings-app > .titlebar {
 .options-layout .ocp-anchor-selected { border-color: var(--accent); background: #235167; }
 .options-layout .ocp-field-actions button { font-size: 12px; padding: 4px 6px; }
 .options-layout #share-group-form .field > :is(select, input) { width: 100%; }
+.dev-release-warning { border: 1px solid #d9a441; border-left-width: 4px; border-radius: 4px; padding: 8px 10px; margin: 6px 0 10px; color: #f2c66d; background: rgba(217, 164, 65, 0.12); }
+.dev-release-warning[hidden] { display: none; }

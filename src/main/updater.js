@@ -392,7 +392,8 @@ class OverlayUpdater {
       // confirmed version still runs the normal verified path (target check,
       // digest verification, download) but is never auto-applied.
       const installed = typeof this.getVersion === "function" ? String(this.getVersion() || "") : String(currentVersion() || "");
-      if (usedGithub && payload && needsDowngradePrompt(installed, payload.version)) {
+      // Applies to GitHub payloads and to the website-manifest fallback alike.
+      if (payload && needsDowngradePrompt(installed, payload.version)) {
         payload.downgrade = true;
         payload.downgradeAccepted = this.downgradeAccepted === String(payload.version);
         const pinnedNote = payload.downgrade

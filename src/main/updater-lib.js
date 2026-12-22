@@ -46,7 +46,10 @@ function letterRank(raw) {
 }
 
 function versionTokens(value) {
-  const raw = String(value || "0").toLowerCase();
+  // Release tags are "v0.1.137" while the installed version is "0.1.137".
+  // A leading "v" must not count as a letter suffix, or a lower tagged
+  // release compares as newer than the installed build.
+  const raw = String(value || "0").toLowerCase().replace(/^\s*v(?=\d)/, "");
   const tokens = [];
   const re = /(\d+)|([a-z]+)/g;
   let m;

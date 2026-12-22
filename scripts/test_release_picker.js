@@ -316,7 +316,7 @@ function makeUpdater(overrides) {
     "picker labels match the ticket format",
   );
   assert.ok(/^v0\.1\.137 \(stable, [A-Z][a-z]{2} \d{1,2}\)$/.test(label({ tag: "v0.1.137", channel: "stable", publishedAt: "2026-12-08T12:00:00Z" })), "label shape is tag (channel, Mon D)");
-  assert.strictEqual(label({ tag: "v0.1.138-rc1", channel: "testing" }), "v0.1.138-rc1 (testing)", "no published date, no date part");
+  assert.strictEqual(label({ tag: "v0.1.138-rc1", channel: "testing" }), "v0.1.138-rc1 (development release)", "no published date, no date part");
   assert.strictEqual(label(null), "", "junk choice yields an empty label");
 
   const note = (function () {
