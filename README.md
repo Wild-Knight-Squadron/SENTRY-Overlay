@@ -1,22 +1,17 @@
 # SENTRY Overlay
 
-SENTRY Overlay client source. Licensed under **GPL-3.0-only**; `v0.1.138` (December 21, 2026) is the first public source release and is published as a GitHub **pre-release** for testing. `v0.1.137` remains the latest stable release.
+SENTRY Overlay is a desktop companion for Star Citizen. Track players and ships in the control panel and keep only the information you need over the game.
 
-Always-on-top desktop overlay for [SENTRY](https://sentry.wildknightsquadron.com). Search Star Citizen citizens and organizations, pin a brief next to the game, and optionally read on-screen names through the OS capture API.
+## 0.1.139 release candidate
 
-Download and docs: https://sentry.wildknightsquadron.com/overlay.html
+This source is staged for verification. For a published build, use **Releases** in the public SENTRY-Overlay repository. Stable follows full releases. Testing also offers pre-releases. Staging does not change either channel.
 
-Releases are published as [GitHub Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases) in this repository and on the Overlay download page. Stable builds are also listed in `/downloads/overlay-latest.json` on the SENTRY site. The npm package name is `sentry-overlay`.
+- **Contacts** opens the Roster. Choose Views for fields and filters, Manual links to connect players and ships, In flight for HUD lists, or Table for the detailed grid.
+- **Options → Reader & inputs** contains the optional name reader. Sign in with NAVCOM-ID, select the game window and choose **Enable name reader**. IRIS 2.2 is the default. **Name reader engine** also offers **Tesseract (fallback)**. Use **Name labels** to set fields and placement.
+- **Options → Game telemetry** can detect the game on Windows or Linux with Wine or Proton. You can also choose a channel folder. Authentication uses a one-use passphrase when requested. Warning settings persist even when the reader is off. Telemetry is off by default, read-only and never shared, uploaded or streamed elsewhere.
+- **Options → Account & Updates** controls the update channel. Testing now handles download redirects while keeping checksum verification.
 
-## Current release: 0.1.138 (pre-release)
-
-- **Open source under GPL-3.0-only**, with `LICENSE`, `NOTICE`, and third-party license texts in `licenses/` and `docs/THIRD-PARTY-NOTICES.md`.
-- **IRIS 2.2 is the default name reader.** Settings → **Name reader engine** switches between **IRIS (default)** and **Tesseract (fallback)**.
-- **Update channel** (Settings → Account & Updates): **Stable** (default) follows verified full releases; **Testing** also follows GitHub pre-releases.
-- **Optional local Star Citizen telemetry** (off by default): read-only and decode-only, read only on your own computer, and never shared, uploaded, or streamed to any server, computer, or other player.
-- **Sign-out cleanup:** signing out clears the name tags from the screen and the local lookup caches.
-
-See `CHANGELOG.md` for the full list and `docs/USAGE.md` for how to use each feature.
+See the [usage guide](docs/USAGE.md), [telemetry guide](docs/GAME-TELEMETRY.md) and [changelog](CHANGELOG.md).
 
 ## What this is
 
@@ -31,28 +26,29 @@ Star Citizen must run in **borderless windowed** (or windowed). Exclusive fullsc
 ## Develop
 
 ```bash
-npm install
+npm ci
+npm run build:iris-wasm
 npm start
 npm test
 ```
 
 `npm test` runs every `scripts/test_*.js` file and keeps going after a failure. The Events upload-parity check compares intel-stream upload rows against the vendored 0.1.133 parser at `scripts/fixtures/log-parse-0.1.133.js`. This repository has no GitHub Actions workflow of its own. See `CONTRIBUTING.md`.
 
-Windows zip (from Linux or Windows) — this is the auto-updater payload:
+Build the Windows updater ZIP on Linux or Windows.
 
 ```bash
-npm run pack:win
+npm run pack:win -- --publish never
 ```
 
-Artifact: `dist/sentry-overlay-0.1.138-win-x64.zip`
+Artifact: `dist/sentry-overlay-0.1.139-win-x64.zip`
 
 Linux x64 AppImage, deb, rpm, and tar.gz (maintain alongside Windows):
 
 ```bash
-npm run pack:linux
+npm run pack:linux -- --publish never
 ```
 
-Artifacts: `dist/sentry-overlay-0.1.138-linux-x64.AppImage`, `.deb`, `.rpm`, and `.tar.gz`. Protocol `sentry-overlay://` is registered on both platforms. See `docs/LINUX.md`.
+Artifacts: `dist/sentry-overlay-0.1.139-linux-x64.AppImage`, `.deb`, `.rpm`, and `.tar.gz`. Protocol `sentry-overlay://` is registered on both platforms. See `docs/LINUX.md`.
 
 ## Documentation
 
@@ -64,7 +60,7 @@ Artifacts: `dist/sentry-overlay-0.1.138-linux-x64.AppImage`, `.deb`, `.rpm`, and
 | `docs/LINUX.md` | Linux packages, apt/rpm/AUR channels, Wayland notes |
 | `docs/ARCHITECTURE.md` | Developer and UI guide: process layout, windows, IPC bridge, UI entry points, tests, API and sign-in |
 | `docs/BUILD.md` | Pinned build environment, build steps and packaging commands |
-| `docs/RELEASE.md` | Release batching, channels, and the source tarball |
+| `docs/RELEASE.md` | Release batching, channels and source archives |
 | `docs/ROADMAP.md` | Planned features for 0.1.139 and later |
 | `docs/ui-split.md` | Design note: control panel vs in-game overlay |
 | `CONTRIBUTING.md` | How to contribute, run checks, and sign off commits |
@@ -75,7 +71,7 @@ See `docs/EAC-AND-TOS.md`. The name reader is off by default and is experimental
 
 ## License
 
-This project is licensed under the GPL-3.0-only license, without any warranty; see the `LICENSE` file for the full text. The source and releases live in the existing public repository: https://github.com/Wild-Knight-Squadron/SENTRY-Overlay
+This project is licensed under the GPL-3.0-only license, without any warranty; see the `LICENSE` file for the full text.
 
 Name reading is based on IRIS by Niteb1rd (GPL-3.0). IRIS is an independent project; its author is not affiliated with or endorsing SENTRY/NAVCOM.
 

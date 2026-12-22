@@ -130,40 +130,36 @@ async function main() {
     let wasmItemsSeen = 0;
     const parityDiffs = [];
     for (const frame of manifest.frames) {
-        if (!fs.existsSync(path.join(GOLDEN, `finder/${frame.id}.json.gz`))) {
-            continue; // frames without finder goldens are skipped
-        }
         await worker.dispose();
         await worker.init(new Uint8Array(wasm));
-        // The finder golden records the window height the IRIS harness used;
-        // the manifest only carries frame geometry. Edge frames have no
-        // default-tau run; record and move on.
         const finderGolden = loadJsonGz(`finder/${frame.id}.json.gz`);
-        if (!finderGolden.run_default_tau || !Array.isArray(finderGolden.run_default_tau.candidates)) {
-            console.log(`note: frame ${frame.id} has no finder low-tau run; skipped`);
-            continue;
-        }
-        const windowHeight = frame.window_height || finderGolden.window_height;
+        // The reference marks undersized images as non-fitting and supplies
+        // no candidates or window height. Exercise the actual image geometry.
+        const windowHeight = frame.window_height ?? finderGolden.window_height ?? frame.height;
         const rgb = bgrToRgb(loadGz(frame.file));
+        assert.strictEqual(rgb.length, frame.width * frame.height * 3, frame.id);
         const reply = worker.detectAndRead(rgb, frame.width, frame.height, windowHeight);
-        // Tiny/edge frames are legitimately rejected by finder geometry;
-        // record the error and move on instead of failing.
-        if (reply.type !== 'result') {
-            console.log(`note: frame ${frame.id} rejected by the module: ${reply.message}`);
+        if (finderGolden.fits === false) {
+            assert.strictEqual(reply.type, 'error', frame.id);
+            assert.match(reply.message, /finder rejected the frame geometry/i, frame.id);
+            framesChecked += 1;
+            console.log(`test: ${frame.id} rejected for unsupported geometry: ok`);
             continue;
         }
+        assert.ok(Array.isArray(finderGolden.run_default_tau?.candidates), frame.id);
+        assert.strictEqual(reply.type, 'result', frame.id + ' must produce a finder result');
 
         // Finder: EXACT parity with the golden default-tau run. After
         // the wasm finder call path uses file.tau (0.41) and
         // RGB24->BGR before finder.run, matching IRIS FinderBirths.cs
-        // Run(image, File.Tau). Per correction 3844 the counts
+        // Run(image, File.Tau). The counts
         // must match exactly and scores must match exactly (float via its
         // serialized value); no count/score/box tolerances. Diffs are
         // collected and reported with the port area, never silently skipped.
         const goldenCands = finderGolden.run_default_tau.candidates;
         const wasmCands = (reply.items || []).filter((it) => it && typeof it.score === 'number' && typeof it.rows === 'number');
         if (wasmCands.length !== goldenCands.length) {
-            parityDiffs.push(`finder/${frame.id} @${frame.width}x${frame.height}: candidate count wasm=${wasmCands.length} golden=${goldenCands.length} (port area: #945 finder port)`);
+            parityDiffs.push(`finder/${frame.id} @${frame.width}x${frame.height}: candidate count wasm=${wasmCands.length} golden=${goldenCands.length} (port area: finder port)`);
         }
         // Score parity on the closest golden candidate (by box centre); the
         // float score must equal the golden value exactly.
@@ -178,7 +174,7 @@ async function main() {
                 }
             }
             if (gScore !== null && wc.score !== gScore) {
-                parityDiffs.push(`finder/${frame.id} @${frame.width}x${frame.height}: score wasm=${wc.score} golden=${gScore} box=(${wc.x},${wc.y}) (port area: #949 wasm build/quant path)`);
+                parityDiffs.push(`finder/${frame.id} @${frame.width}x${frame.height}: score wasm=${wc.score} golden=${gScore} box=(${wc.x},${wc.y}) (port area: wasm build/quant path)`);
             }
         }
         candidatesChecked += wasmCands.length;
@@ -241,6 +237,7 @@ async function main() {
     }
 
     assert.ok(framesChecked > 0, 'no frames were checked; goldens look wrong');
+    assert.strictEqual(framesChecked, manifest.frames.length, 'every reference frame must be checked');
     // Fail loudly: a green run with zero real compares is a broken test.
     // The reader-crop compare is the primary target.
     assert.ok(cropChecks >= 1, 'no golden reader crop was compared; the read_crop parity path never ran');

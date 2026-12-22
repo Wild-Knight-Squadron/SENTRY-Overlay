@@ -27,11 +27,23 @@ const pkg = require(pkgPath);
 assert.ok(pkg.version, "package.json version");
 assert.strictEqual(require(path.join(fromMain, "../../package.json")).version, pkg.version);
 assert.strictEqual(pkg.version, "0.1.139");
+const lock = JSON.parse(fs.readFileSync(path.join(root, "package-lock.json"), "utf8"));
+assert.strictEqual(lock.version, pkg.version);
+assert.strictEqual(lock.packages[""].version, pkg.version);
+const renderer = path.join(root, "src/renderer");
+for (const page of fs.readdirSync(renderer).filter((file) => file.endsWith(".html"))) {
+  const html = fs.readFileSync(path.join(renderer, page), "utf8");
+  for (const [, asset, version] of html.matchAll(/(?:src|href)="([^"?]+)\?v=([^"]+)"/g)) {
+    if (/^[a-z]+:/i.test(asset)) continue;
+    assert.strictEqual(version, pkg.version, page + " has a stale version for " + asset);
+    assert.ok(fs.existsSync(path.join(renderer, asset)), page + " is missing " + asset);
+  }
+}
 
 const indexHtml = fs.readFileSync(path.join(root, "src/renderer/index.html"), "utf8");
 assert.ok(indexHtml.includes("?v=0.1.139"), "renderer cache-bust matches package version");
 
-assert.ok(!mainJs.includes("createHudWindow"), "the old full-screen name-tag window is retired (OPT-138-15)");
+assert.ok(!mainJs.includes("createHudWindow"), "the old full-screen name-tag window is retired");
 assert.ok(!mainJs.includes('"hud.html"'), "main.js no longer loads the retired hud.html");
 assert.ok(mainJs.includes("function restoreClassicInput"), "classic windows restore mouse after Interact");
 assert.ok(mainJs.includes("function applyClassicWindowChrome"), "classic chrome is not always-on-top");
@@ -58,7 +70,7 @@ assert.ok(settingsHtml.includes("id=\"always-on-top\""), "glass Options keeps ov
 assert.ok(!settingsHtml.includes("id=\"click-through\""), "main-window Interact/click-through toggle is retired");
 assert.ok(fs.readFileSync(path.join(root, "src/renderer/contacts.html"), "utf8").includes("id=\"hud-overlay-chip\""), "main chrome has Overlay: Enabled/Disabled");
 assert.ok(fs.existsSync(path.join(root, "src/renderer/ingame-hud.html")), "in-game HUD host page");
-assert.ok(!fs.existsSync(path.join(root, "src/renderer/hud.html")), "the retired full-screen name-tag page is gone (OPT-138-15)");
+assert.ok(!fs.existsSync(path.join(root, "src/renderer/hud.html")), "the retired full-screen name-tag page is gone");
 assert.ok(fs.existsSync(path.join(root, "src/main/star-citizen-window.ps1")), "Win32 HWND poller script");
 assert.ok(fs.existsSync(path.join(root, "src/renderer/share-group.js")), "Share Group picker");
 console.log("main version require ok", pkg.version);

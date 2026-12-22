@@ -8,7 +8,7 @@ All inputs are seeded synthetic frames with fictional handles. No game data and 
 ## Run
 
 ```
-git clone https://github.com/Niteb1rd/IRIS.git tools/golden-harness/.iris-ref
+git clone "${IRIS_REPOSITORY:?Set the upstream Niteb1rd/IRIS clone URL}" tools/golden-harness/.iris-ref
 git -C tools/golden-harness/.iris-ref checkout 49491d3
 cd tools/golden-harness
 dotnet run -c Release -- --out <output dir> --iris-commit 49491d3

@@ -26,13 +26,19 @@ A build-time `resources/install-type` marker is written per target when possible
 
 ## Install
 
+For the repository commands below, set `SENTRY_REPO` to the trusted HTTPS repository base from the official Overlay installation page, including the `/repo` path and no trailing slash. Verify the signing key before importing it. You can also download an individual release package.
+
+```bash
+: "${SENTRY_REPO:?Set SENTRY_REPO to the official package repository base}"
+```
+
 ### Debian / Ubuntu (apt repo)
 
 ```bash
 sudo mkdir -p /usr/share/keyrings
-curl -fsSL https://sentry.wildknightsquadron.com/repo/sentry-overlay.gpg \
+curl -fsSL "${SENTRY_REPO}/sentry-overlay.gpg" \
   | sudo tee /usr/share/keyrings/sentry-overlay.gpg >/dev/null
-curl -fsSL https://sentry.wildknightsquadron.com/repo/sentry-overlay.sources \
+curl -fsSL "${SENTRY_REPO}/sentry-overlay.sources" \
   | sudo tee /etc/apt/sources.list.d/sentry-overlay.sources >/dev/null
 sudo apt update
 sudo apt install sentry-overlay
@@ -45,16 +51,16 @@ When building the apt or rpm repo trees, `packaging/repo/build-apt-repo.sh` and 
 ### Fedora / RHEL (dnf)
 
 ```bash
-sudo rpm --import https://sentry.wildknightsquadron.com/repo/sentry-overlay.asc
-sudo curl -fsSL -o /etc/yum.repos.d/sentry-overlay.repo https://sentry.wildknightsquadron.com/repo/sentry-overlay.repo
+sudo rpm --import "${SENTRY_REPO}/sentry-overlay.asc"
+sudo curl -fsSL -o /etc/yum.repos.d/sentry-overlay.repo "${SENTRY_REPO}/sentry-overlay.repo"
 sudo dnf install sentry-overlay
 ```
 
 ### openSUSE (zypper)
 
 ```bash
-sudo rpm --import https://sentry.wildknightsquadron.com/repo/sentry-overlay.asc
-sudo zypper addrepo https://sentry.wildknightsquadron.com/repo/sentry-overlay.repo
+sudo rpm --import "${SENTRY_REPO}/sentry-overlay.asc"
+sudo zypper addrepo "${SENTRY_REPO}/sentry-overlay.repo"
 sudo zypper install sentry-overlay
 ```
 
@@ -105,19 +111,19 @@ Star Citizen exclusive-fullscreen overlay attach remains Windows-only. On Linux 
 | AUR | No self-update. Notice: `paru -Syu sentry-overlay-bin` / `yay -Syu sentry-overlay-bin` |
 | tarball | No self-update. Notice with the download link from `linux.tarball.url`. |
 
-`overlay-latest.json` keeps the existing Windows fields and adds:
+This example shows the shape of `overlay-latest.json`. The download base and checksums are placeholders, not published assets.
 
 ```json
 {
-  "version": "0.1.113",
-  "url": "https://sentry.wildknightsquadron.com/downloads/sentry-overlay-0.1.113-win-x64.zip",
+  "version": "0.1.139",
+  "url": "<download-base>/sentry-overlay-0.1.139-win-x64.zip",
   "sha256": "<windows zip>",
   "notes": "",
   "linux": {
-    "appimage": { "url": "https://sentry.wildknightsquadron.com/downloads/sentry-overlay-0.1.113-linux-x64.AppImage", "sha256": "<appimage>" },
-    "deb": { "url": "https://sentry.wildknightsquadron.com/downloads/sentry-overlay-0.1.113-linux-x64.deb", "sha256": "<deb>" },
-    "rpm": { "url": "https://sentry.wildknightsquadron.com/downloads/sentry-overlay-0.1.113-linux-x64.rpm", "sha256": "<rpm>" },
-    "tarball": { "url": "https://sentry.wildknightsquadron.com/downloads/sentry-overlay-0.1.113-linux-x64.tar.gz", "sha256": "<tarball>" }
+    "appimage": { "url": "<download-base>/sentry-overlay-0.1.139-linux-x64.AppImage", "sha256": "<appimage>" },
+    "deb": { "url": "<download-base>/sentry-overlay-0.1.139-linux-x64.deb", "sha256": "<deb>" },
+    "rpm": { "url": "<download-base>/sentry-overlay-0.1.139-linux-x64.rpm", "sha256": "<rpm>" },
+    "tarball": { "url": "<download-base>/sentry-overlay-0.1.139-linux-x64.tar.gz", "sha256": "<tarball>" }
   }
 }
 ```
@@ -132,7 +138,7 @@ packaging/repo/build-apt-repo.sh   # dist/repo/apt  →  /repo/apt/
 packaging/repo/build-rpm-repo.sh   # dist/repo/rpm  →  /repo/rpm/
 ```
 
-Also publish the public key as `https://sentry.wildknightsquadron.com/repo/sentry-overlay.gpg` (binary, for apt `Signed-By`) and `https://sentry.wildknightsquadron.com/repo/sentry-overlay.asc` (armored, for `rpm --import` / dnf `gpgkey`), plus `sentry-overlay.repo` and `sentry-overlay.sources` under `/repo/`. `build-rpm-repo.sh` fails if `rpm --addsign` fails unless `ALLOW_UNSIGNED_RPM=1`. Tools needed on the publisher host: `gpg`, plus `reprepro` or `apt-ftparchive` for apt, and `createrepo_c` (or `createrepo`) plus `rpm --addsign` for rpm.
+Also publish the public key as `${SENTRY_REPO}/sentry-overlay.gpg` (binary, for apt `Signed-By`) and `${SENTRY_REPO}/sentry-overlay.asc` (armored, for `rpm --import` / dnf `gpgkey`), plus `sentry-overlay.repo` and `sentry-overlay.sources` under `/repo/`. `build-rpm-repo.sh` fails if `rpm --addsign` fails unless `ALLOW_UNSIGNED_RPM=1`. Tools needed on the publisher host: `gpg`, plus `reprepro` or `apt-ftparchive` for apt, and `createrepo_c` (or `createrepo`) plus `rpm --addsign` for rpm.
 
 ## Runtime split
 

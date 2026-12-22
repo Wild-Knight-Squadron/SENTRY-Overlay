@@ -40,9 +40,9 @@ Rules:
   **Keep overlay on top** in Overlay Configuration is the only switch for
   that, and it is editable only while the overlay is enabled and config
   mode is on.
-- Sister windows (Options, Search, Data, Events, Battle, contact report,
-  login) are also normal opaque desktop windows. They are clickable and
-  can be placed on the same second monitor or another one.
+- Search, Data, Events, Options and Battle open in the control panel.
+  Separate reports and sign-in windows remain clickable desktop windows.
+
 - Minimize / close still hide the panel to the tray; they must not turn
   the panel into an overlay.
 
@@ -57,7 +57,7 @@ the default way to work:
 | Search | Citizen / org search and briefs |
 | Data | What Overlay takes in and sends out (intel streams, sources) |
 | Events | Narrative / nearby activity log |
-| Options | Settings (opens as a sister window today; can stay detachable) |
+| Options | Settings drawer with Reader & inputs and Game telemetry |
 | Battle | Battle track |
 
 A short **Control panel** label in the main chrome marks this window as
@@ -66,30 +66,11 @@ Disabled** chip stays in the chrome and only shows or hides the game
 overlay. The **Log** and **Reader** chips stay on the control panel:
 they start or stop data sources; they are not overlay widgets.
 
-### Sister windows vs tabs
+### Contact workspace
 
-Keep a tool as an **in-window tab** when it is part of everyday play
-(Contacts, Search, Data, Events, Options, Battle). Keep or add a
-**detachable sister window** when someone may want that tool on its own
-monitor or next to the panel:
+Use Roster for combined or separate player and ship lists. Views saves filters and visible fields. Manual links manages many-to-many associations independently of pilot event history. Table retains the detailed list. In flight selects the saved lists to draw over the game. Name labels controls placement and fields beside recognized names.
 
-| Surface | Today | Target |
-| --- | --- | --- |
-| Main window (`contacts.html`) | Control panel with the tabs above | Same; remains the home window |
-| Classic contacts window | Separate contacts list | Keep as an optional sister window; do not put it over the game |
-| Search window | Sister window | Keep detachable; also reachable as a tab |
-| Options / settings | Sister window | Keep detachable |
-| Data / intel streams | Sister window + tab | Keep both |
-| Events / narrative log | Sister window + tab | Keep both |
-| Battle track | Sister window + tab | Keep both |
-| Contact report | Sister window | Stay a sister window (a short form, not a tab) |
-| NAVCOM / login | Sister window | Stay a sister window |
-| Interact chip | Retired | Must not return |
-| Name-reader HUD (`hudWindow`) | Separate glass capture HUD over the game | Stays a capture / OCR surface, **not** a control-panel tab and **not** a user-placed overlay widget in this pass. Do not fold it into the grid until a later design that keeps the reader working. |
-| In-game grid (`gameHudWindow`) | Dedicated game overlay | See below |
-
-Do not merge the name reader or the data-flow plumbing into the widget
-grid in a low-risk refresh. Those pipelines stay where they are.
+The hidden reader host owns screen capture. The dedicated HUD draws labels and widgets. **Options → Reader & inputs** selects the window and engine. **Options → Game telemetry** controls the separate local reader and warning preferences.
 
 ## 2. Dedicated game overlay
 

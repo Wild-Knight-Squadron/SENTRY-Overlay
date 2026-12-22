@@ -1,41 +1,20 @@
-# Overlay release batching
+# SENTRY Overlay release preparation
 
-## Release channels and GitHub Releases
+## 0.1.139 staging
 
-SENTRY Overlay releases are published as GitHub Releases in this repository.
+The source version is 0.1.139. App metadata, both lockfile version entries and versioned renderer assets must agree. The staging branch does not change channel manifests, package feeds, artifact checksums or tags. Stable follows full releases. Testing also offers pre-releases. Checksum verification still applies after a redirect.
 
-- A **full release** is marked Latest on GitHub. The **Stable** update channel (the default) follows the newest full release.
-- A **pre-release** is marked as a pre-release on GitHub, so the previous full release stays Latest. The **Testing** update channel also follows pre-releases.
-- `channels/stable.json` and `channels/test.json` in this repository record which version each channel points to. Update them together with the release.
-- Every release publishes the Windows zip, the Linux AppImage, `.deb`, `.rpm`, and `.tar.gz`, the source tarball, and `SHA256SUMS`.
-- Every download is checked against its SHA-256 before the Overlay installs it.
+## Local checks
 
+1. Follow [Build](BUILD.md) to install dependencies and compile IRIS. Run `npm test`, `node scripts/license-headers.js --check .`, `node scripts/gen-notice.js --check` and `git diff --check`.
+2. Use `npm run pack:win -- --publish never` for a local Windows ZIP. For a Linux archive check, use `./node_modules/.bin/electron-builder --linux tar.gz --x64 --publish never`. The complete Linux package set uses `npm run pack:linux -- --publish never`.
+3. Verify the packaged version, build information, notices, reader assets and both name reader engines. Check all Options tabs, saved views, manual links, the in-flight HUD and the [local telemetry checklist](GAME-TELEMETRY.md#live-verification-checklist).
+4. Test on Windows and Linux with Wine or Proton. Check the system window picker, config mode, sign-out cleanup and the Testing channel with a verified published build.
 
-When shipping a SENTRY Overlay update, fold every open overlay bug and feature ticket into that version. Do not publish a zip that only contains one ticket if other overlay tickets are still pending.
+## Published assets and source
 
-Ship the batch when:
+A release normally includes the Windows ZIP, Linux AppImage, DEB, RPM, Linux binary tarball and `SHA256SUMS`. The updater uses the Windows ZIP and the matching Linux artifact for the install type. The top-level manifest URL and checksum describe Windows. Linux entries are grouped under `linux`.
 
-- The freeze/update bug (or whichever ticket triggered the build) is fixed, and
-- Every other open overlay ticket that can be implemented without a human blocker is included, or
-- There are no further pending overlay bugs, features, or changes.
+The public SENTRY-Overlay repository holds the source. GitHub provides automatic **Source code (zip)** and **Source code (tar.gz)** archives for a release tag. These are separate from the Linux binary tarball. Releases 0.1.137 and 0.1.138 did not include a separately uploaded named source archive in their checksum lists.
 
-Non-overlay SENTRY work (web-only, hosting, NAVCOM-ID sprints) stays on its own tickets and must not force an overlay version bump.
-
-Publish one `overlay-latest.json` + Windows zip + Linux AppImage / deb / rpm / tar.gz per version. Keep the existing top-level Windows `url` / `sha256` fields (the Windows auto-updater payload). Add a `linux` object with `appimage`, `deb`, `rpm`, and `tarball` `{url,sha256}` entries — do not point the top-level Windows `url` at an AppImage. Also publish apt/rpm repo trees from `packaging/repo/` when those channels should update. Bump `package.json`, overlay-app cache-bust query strings, `overlay.html`, and this changelog together. Dual-platform pack notes: `docs/LINUX.md`.
-
-## Source tarball on every release
-
-Every release tag creates a source tarball that is attached to the GitHub release and listed in SHA256SUMS.
-
-**Generate:** `scripts/make-source-tarball.sh <tag>` — verifies HEAD is at the tag, refuses a dirty tree, produces `sentry-overlay-<version>-source.tar.gz` and `.sha256`.
-
-**Build info:** `scripts/write-build-info.js` writes `resources/build-info.json` (version, source commit from `SOURCE_COMMIT`, electron/node/rustc versions, build date). Called by `scripts/after-pack.js` during build.
-
-**Release process:**
-1. Tag the release (e.g. `v0.1.138`).
-2. Run the build to produce binaries and `build-info.json`.
-3. Run `scripts/make-source-tarball.sh v0.1.138`.
-4. Attach the tarball to the GitHub release.
-5. Add the tarball SHA256 to SHA256SUMS.
-6. Copy the tarball next to the apt and rpm repo trees.
-7. Update the PKGBUILD to reference the new source tarball.
+The optional maintainer helper `scripts/make-source-tarball.sh` requires an existing matching tag and a clean checkout. It is outside the staging workflow. Only update channel manifests, checksums and distribution feeds as part of an approved publication using the actual verified assets.
