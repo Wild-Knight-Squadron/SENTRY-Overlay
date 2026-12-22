@@ -1,0 +1,133 @@
+/*
+ SPDX-License-Identifier: GPL-3.0-only
+ Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+ This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License.
+ No warranty is provided.
+ See the LICENSE file for the full license text.
+ */
+.flight-main,
+.flight-feed,
+.flight-stack,
+.flight-label {
+  pointer-events: none;
+  position: absolute;
+  width: max-content;
+  overflow: hidden;
+  color: #f0fbff;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 3px #041018;
+  font:
+    13px/1.3 system-ui,
+    sans-serif;
+}
+.flight-rail {
+  min-width: 142px;
+  max-width: 100%;
+  width: max-content;
+  margin-bottom: 7px;
+  padding: 2px 10px 3px 7px;
+  border-left: 2px solid #72dfee;
+  background: linear-gradient(90deg, #05131ef0 0%, #071824ab 72%, #081b270a 100%);
+}
+.flight-rail header {
+  font:
+    12px "Share Tech Mono",
+    monospace;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #89e4f6;
+  padding: 0 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flight-rail header span {
+  padding-left: 7px;
+  color: #b3cde0;
+}
+.flight-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  max-width: 100%;
+  padding: 2px 0;
+}
+.flight-row > * {
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.flight-row i {
+  font-style: normal;
+  margin-right: 5px;
+  color: #94e9fc;
+}
+.flight-row span {
+  font-size: 0.93em;
+  color: #b6e7ea;
+}
+.flight-row small {
+  color: #dcc1ff;
+}
+.flight-row.danger b,
+.flight-label .bad {
+  color: #ff9992;
+}
+.flight-stack {
+  max-width: min(340px, 36vw);
+  display: flex;
+  flex-direction: column;
+}
+.flight-stack .flight-rail {
+  flex: none;
+  border-color: #ada5ff;
+}
+.flight-label {
+  max-width: min(360px, 42vw);
+  display: flex;
+  gap: 2px 8px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  background: #041521d9;
+  border-left: 2px solid #87e2ee;
+  border-radius: 3px;
+  color: #bbf6ff;
+  padding: 3px 7px;
+  font-weight: 600;
+}
+.flight-label span {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.flight-label.stacked {
+  flex-direction: column;
+}
+.flight-label.danger {
+  outline: 1px solid #ff756b;
+}
+.flight-label .good {
+  color: #94f4bd;
+}
+.flight-feed .ingame-toast {
+  background: #071721ad;
+  border: none;
+  border-left: 2px solid #82b7d0;
+  padding: 4px 8px;
+  margin-bottom: 5px;
+}
+.flight-feed .ingame-toast-copy,
+.flight-feed .ingame-toast-who {
+  font-size: 12px;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ingame-config-window[hidden],
+.ingame-hud-grid[hidden],
+.ingame-hud-mode-badge[hidden] {
+  display: none !important;
+}

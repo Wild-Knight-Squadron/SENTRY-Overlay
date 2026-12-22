@@ -26,10 +26,10 @@ assert.strictEqual(path.normalize(pkgPath), path.normalize(path.join(root, "pack
 const pkg = require(pkgPath);
 assert.ok(pkg.version, "package.json version");
 assert.strictEqual(require(path.join(fromMain, "../../package.json")).version, pkg.version);
-assert.strictEqual(pkg.version, "0.1.138");
+assert.strictEqual(pkg.version, "0.1.139");
 
 const indexHtml = fs.readFileSync(path.join(root, "src/renderer/index.html"), "utf8");
-assert.ok(indexHtml.includes("?v=0.1.138"), "renderer cache-bust matches package version");
+assert.ok(indexHtml.includes("?v=0.1.139"), "renderer cache-bust matches package version");
 
 assert.ok(!mainJs.includes("createHudWindow"), "the old full-screen name-tag window is retired (OPT-138-15)");
 assert.ok(!mainJs.includes('"hud.html"'), "main.js no longer loads the retired hud.html");

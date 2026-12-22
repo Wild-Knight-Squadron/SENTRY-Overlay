@@ -1,6 +1,6 @@
 {
   "name": "sentry-overlay",
-  "version": "0.1.138",
+  "version": "0.1.139",
   "description": "Always-on-top SENTRY overlay for Star Citizen — search citizens/orgs and optional name reader.",
   "main": "src/main/main.js",
   "author": "Wild Knight Squadron",

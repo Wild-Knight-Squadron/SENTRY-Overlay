@@ -166,6 +166,42 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
   const players = new Map();
   const ships = new Map();
   const actorToHandle = new Map();
+  // Session only. Store both directions independently of the saved link
+  // graph. Never refresh control evidence on an ordinary hull sighting.
+  const control = new Map();
+  function recordControl(handle, ship, action, at) {
+    if (!handle || !ship || !["enter", "leave"].includes(action) || !Number.isFinite(at)) return;
+    const shipId = String(ship);
+    const player = "p:" + handle.toLowerCase();
+    const hull = "s:" + shipId;
+    const latest = (id) => (control.get(id) || [])[0];
+    const append = (id, event) => {
+      const old = control.get(id) || [];
+      control.delete(id);
+      control.set(id, [event, ...old.slice(0, 7)]);
+      if (control.size > 2048) control.delete(control.keys().next().value);
+    };
+    if (latest(player)?.at > at || latest(hull)?.at > at) return;
+    const prior = latest(player);
+    const other = latest(hull);
+    const samePlayer = other && other.handle.toLowerCase() === handle.toLowerCase();
+    if (prior?.at === at && prior.shipId === shipId && prior.action === action) return;
+    const event = { handle, shipId, action, at };
+    if (action === "leave") {
+      // A delayed release of the old seat cannot clear a newer pair.
+      if (!prior || prior.shipId === shipId) append(player, event);
+      if (!other || samePlayer) append(hull, event);
+      return;
+    }
+    if (prior?.action === "enter" && prior.shipId !== shipId) {
+      append("s:" + prior.shipId, { ...prior, action: "leave", at, inferred: true });
+    }
+    if (other?.action === "enter" && !samePlayer) {
+      append("p:" + other.handle.toLowerCase(), { ...other, action: "leave", at, inferred: true });
+    }
+    append(player, event);
+    append(hull, event);
+  }
   const partyEntities = new Set();
   // 0.1.98 party lifecycle: current party only. Reset on leave, switch, disband.
   const partyRoster = new Set(); // GEIDs of the other members' party markers
@@ -333,7 +369,7 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
         const owner = migrateAssocOwner(row.owner);
         const at = Number(row.at) || 0;
         if (isSharedOwner(owner) && at && now - at > SHARED_LINK_TTL_MS) continue;
-        const extra = {};
+        const extra = { channelLink: row.channelLink === true };
         if (isSharedOwner(owner)) {
           extra.senderHandle = senderFromOwner(owner, row.owner, row.sender);
           extra.source = "intel-stream";
@@ -389,6 +425,7 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
               entityId,
               color: pairColors.get(entityId) || "",
               owner: meta.owner || OWNER_LOCAL,
+              ...(meta.channelLink ? { channelLink: true } : {}),
               sender: meta.sender || "",
               at: Number(meta.at) || 0,
             };
@@ -1152,7 +1189,11 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
     handleToShips.get(key).add(id);
     if (!shipPlayers.has(id)) shipPlayers.set(id, new Map());
     shipPlayers.get(id).set(key, name);
+    const priorLink = assocMeta.get(assocKeyOf(name, id));
+    const channelLink = !shared && (extra.channelLink || extra.lastEvent === "channel-join")
+      && (!priorLink || priorLink.channelLink || priorLink.owner !== OWNER_LOCAL);
     assocMeta.set(assocKeyOf(name, id), {
+      ...(channelLink ? { channelLink: true } : {}),
       handle: name,
       entityId: id,
       owner,
@@ -1319,19 +1360,27 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
 
   function decorateRow(row) {
     const next = { ...(row || {}) };
+    const linkSource = (handle, id) => {
+      const meta = assocMeta.get(assocKeyOf(handle, id));
+      return { handle, entityId: id, source: meta?.channelLink ? "Channel" : isSharedOwner(meta?.owner) ? "Shared" : "Manual" };
+    };
     if (next.kind === "ship") {
       const id = String(next.entityId || next.shipId || "");
+      next.controlHistory = control.get("s:" + id) || [];
       next.partyShip = partyShips.has(id);
       if (next.partyShip) next.party = true;
       next.hostile = hostileShips.has(id);
       const mapped = associatedHandles(id);
       if (mapped.length) {
         next.associatedHandles = mapped;
+        next.linkSources = mapped.map((h) => linkSource(h, id));
         next.color = groupColorFor({ entityId: id }) || pairColor(id);
       }
     } else {
       const key = String(next.handle || "").toLowerCase();
       const ids = associatedShips(key);
+      next.controlHistory = control.get("p:" + key) || [];
+      next.linkSources = ids.map((id) => linkSource(next.handle, id));
       if (ids.length) {
         next.associatedShipIds = ids;
         next.associatedShipId = ids[0];
@@ -1693,6 +1742,9 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
       // only live Game.log lines move OUR shard (not shared, not history/archive).
       const stateEv = !remoteEv && !historical;
       const incomingShard = stateEv ? realShard(ev.shardId || ev.shard_id) : "";
+      if (stateEv && ((ev.type === "shard" && (ev.clear || ev.via === "session-start"
+          || (incomingShard && observer.shardId && incomingShard !== observer.shardId)))
+          || (ev.type === "disconnect" && isLocalName(ev.handle)))) control.clear();
       if (stateEv && ev.type === "shard" && incomingShard && (ev.via === "join-pu" || ev.via === "update")) {
         observer.shardEvidence = { shard: incomingShard, via: ev.via, ts: Number(ts) || 0 };
       }
@@ -1711,6 +1763,14 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
         observer.shardId = incomingShard;
         observer.ts = ts;
         changed = true;
+      }
+      if (stateEv && !ev.senderHandle && ev.type === "pilot" && (!ev.via || ev.via === "pilot")) {
+        // The native parser marks "Local client node" lines explicitly.
+        // Unidentified control events from other sources must stay unassigned.
+        const localDriver = ev.ruleId === "pilot-enter" || ev.ruleId === "pilot-leave";
+        const identified = ev.handle || actorToHandle.get(String(ev.playerGEID || ev.actorId || ""))
+          || (localDriver ? localHandle : "");
+        recordControl(identified, ev.shipId, ev.action, Number(ts));
       }
       if (ev.playerGEID && ev.handle) actorToHandle.set(String(ev.playerGEID), ev.handle);
       if (!ev.handle && ev.playerGEID) {
@@ -2173,6 +2233,7 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
   }
 
   function clear() {
+    control.clear();
     area.clear();
     partyRoster.clear();
     partyActive = false;

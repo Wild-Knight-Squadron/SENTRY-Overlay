@@ -224,6 +224,12 @@ function createSentryOverlayApi() {
       ipcRenderer.on("update:state", wrapped);
       return () => ipcRenderer.removeListener("update:state", wrapped);
     },
+    publishContactDetails: (rows) => ipcRenderer.send("contacts:projection", rows),
+    onContactDetails: (handler) => {
+      const wrapped = (_event, rows) => handler(rows);
+      ipcRenderer.on("contacts:projection", wrapped);
+      return () => ipcRenderer.removeListener("contacts:projection", wrapped);
+    },
     onHudTags: (handler) => {
       const wrapped = (_event, payload) => handler(payload);
       ipcRenderer.on("hud:tags", wrapped);

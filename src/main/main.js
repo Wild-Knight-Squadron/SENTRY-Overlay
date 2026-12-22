@@ -30,6 +30,7 @@ const winDrag = require("./win-drag");
 const overlayLogs = require("./logs");
 const BriefFields = require("../renderer/brief-fields");
 const ContactModel = require("../renderer/contact-model");
+const ContactViews = require("../renderer/contact-views");
 const { createContactBook } = require("./contacts");
 const { createGameLogTailer } = require("./gamelog");
 const { createGameLogWatchdog } = require("./gamelog-watchdog");
@@ -181,6 +182,7 @@ const DEFAULT_SETTINGS = {
   contactsColumns: ContactModel.defaults(),
   shipColumns: ContactModel.defaults("ship"),
   contactsFilters: [],
+  contactWorkspace: null,
   contactsWidth: 860,
   contactsHeight: 520,
   contactsTextScale: 1,
@@ -1863,6 +1865,7 @@ function loadSettings() {
   SettingsDefaults.applyLocationSplit(settings, parsed); //, before normalize
   settings.contactsColumns = ContactModel.normalize(settings.contactsColumns);
   settings.shipColumns = ContactModel.normalize(settings.shipColumns, "ship");
+  settings.contactWorkspace = ContactViews.normalize(settings.contactWorkspace);
   settings.contactsFilters = ContactModel.normalizeFilters(settings.contactsFilters);
   settings.contactsWidth = clamp(Number(settings.contactsWidth) || DEFAULT_SETTINGS.contactsWidth, 520, 1600);
   settings.contactsHeight = clamp(Number(settings.contactsHeight) || DEFAULT_SETTINGS.contactsHeight, 360, 1200);
@@ -3145,7 +3148,7 @@ function rendererSettings() {
   try { Object.assign(out, myShipPanelStatePayload()); } catch { /* ignore */ }
   // TEL-138-06 (): warning pop-ups ride the settings payload too
   // (null while telemetry is off; the live channel keeps them fresh).
-  try { Object.assign(out, gameTelemetryWarningsPayload()); } catch { /* ignore */ }
+  try { out.gameTelemetryWarningState = gameTelemetryWarningsPayload().gameTelemetryWarnings; } catch { /* ignore */ }
   out.hudAttachSupported = GameWindow.hudAttachSupported();
   out.hudOverlaySupported = GameWindow.hudOverlaySupported();
   out.hudAttachHint = GameWindow.hudAttachHint();
@@ -4589,6 +4592,7 @@ function registerIpc() {
       next.shipColumns != null ? next.shipColumns : settings.shipColumns,
       "ship",
     );
+    next.contactWorkspace = ContactViews.normalize(next.contactWorkspace ?? settings.contactWorkspace);
     next.contactsFilters = ContactModel.normalizeFilters(
       next.contactsFilters != null ? next.contactsFilters : settings.contactsFilters,
     );
@@ -5084,6 +5088,7 @@ function registerIpc() {
     settings = next;
     saveSettings();
     if (hudEnabledChanged) applyGameHudEnabled();
+    if (hudEnabledChanged || src.hudFeedTtlMs != null) broadcastSettings();
     broadcastOverlayConfig();
     return overlayConfigView();
   });
@@ -5336,6 +5341,13 @@ function registerIpc() {
     return { pinned };
   });
 
+  // Ephemeral projection from the control panel to the game window only.
+  // Neither the stored contact book nor the network receives this snapshot.
+  ipcMain.on("contacts:projection", (event, rows) => {
+    if (!controlWindow || controlWindow.isDestroyed() || event.sender !== controlWindow.webContents) return;
+    if (!gameHudWindow || gameHudWindow.isDestroyed() || !Array.isArray(rows)) return;
+    gameHudWindow.webContents.send("contacts:projection", settings.sessionToken ? rows : []);
+  });
   ipcMain.handle("contacts:associate", (_event, payload) => {
     const body = payload && typeof payload === "object" ? payload : {};
     const ok = contactBook && contactBook.associate

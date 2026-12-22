@@ -29,6 +29,7 @@ const OLD_CLICK_THROUGH_HOTKEY = "CommandOrControl+Shift+S";
 const HUD_EDITOR_HOTKEY = "CommandOrControl+Shift+S";
 const DEFAULT_FEED_TTL_MS = 3 * 60 * 1000;
 const FEED_TTL_OPTIONS = [
+  { id: 8000, label: "8 seconds" },
   { id: 60 * 1000, label: "1 minute" },
   { id: 3 * 60 * 1000, label: "3 minutes" },
   { id: 5 * 60 * 1000, label: "5 minutes" },

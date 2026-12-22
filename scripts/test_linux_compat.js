@@ -17,7 +17,7 @@ const win32 = fs.readFileSync(path.join(root, "src/main/win32-game.js"), "utf8")
 const winDrag = fs.readFileSync(path.join(root, "src/main/win-drag.js"), "utf8");
 const preload = fs.readFileSync(path.join(root, "src/main/preload-shared.js"), "utf8");
 
-assert.strictEqual(pkg.version, "0.1.138");
+assert.strictEqual(pkg.version, "0.1.139");
 const runner = fs.readFileSync(path.join(root, "scripts/run-unit-tests.js"), "utf8");
 assert.ok(runner.includes("continuing:"), "npm test keeps running after a failed file");
 assert.ok(!/\bbreak\b/.test(runner), "test runner must not stop the suite loop early");

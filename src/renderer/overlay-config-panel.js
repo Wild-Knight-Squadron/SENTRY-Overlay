@@ -57,6 +57,7 @@
 
   // Intel feed toast lifetime. Mirrors game-window.js FEED_TTL_OPTIONS.
   const FEED_TTL_OPTIONS = Object.freeze([
+    { ms: 8000, label: "8 seconds" },
     { ms: 60000, label: "1 minute" },
     { ms: 180000, label: "3 minutes" },
     { ms: 300000, label: "5 minutes" },
@@ -78,9 +79,12 @@
   // model src/main/overlay-config.js FIELD_IDS.
   const FIELD_IDS = Object.freeze([
     "mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities",
+    "rank", "party", "ship", "mapped", "nLinks", "time", "location",
   ]);
   const FIELD_LABELS = Object.freeze({
     mainOrg: "Main org",
+    rank: "Org rank", party: "Party membership", ship: "Piloting",
+    mapped: "Linked ships", nLinks: "Link count", time: "Last seen", location: "Location",
     auxOrgs: "Aux orgs",
     intelTags: "Intel tags",
     reputation: "Reputation",
@@ -947,7 +951,7 @@
       }
     }
 
-    async function applyPatch(patch, widgetHook) {
+    async function applyPatch(patch, widgetHook, widgetType) {
       if (destroyed || !bridge.patch) return;
       try {
         const nextView = await bridge.patch(patch);
@@ -958,7 +962,7 @@
         // 0.1.138 (ticket 1084): a successful widget add/remove also fires
         // the host callback (layout mirror) when one was supplied.
         if (widgetHook && typeof hooks[widgetHook] === "function") {
-          try { hooks[widgetHook](patch && patch.overlayConfig ? patch.overlayConfig.widgets : null); } catch { /* host problem */ }
+          try { hooks[widgetHook](widgetType); } catch { /* host problem */ }
         }
       } catch (err) {
         if (destroyed) return;
@@ -982,8 +986,8 @@
     }
 
     function fireChange() {
-      if (destroyed || typeof bridge.onChange !== "function") return;
-      try { bridge.onChange(currentView); } catch { /* host problem */ }
+      if (destroyed || typeof hooks.onView !== "function") return;
+      try { hooks.onView(currentView); } catch { /* host problem */ }
     }
 
     function onRootClick(event) {
@@ -1024,7 +1028,7 @@
       if (!patch) return;
       const widgetHook = path === "overlayConfig.widgets.add" ? "onAddWidget"
         : path === "overlayConfig.widgets.remove" ? "onRemoveWidget" : null;
-      applyPatch(patch, widgetHook);
+      applyPatch(patch, widgetHook, widgetType);
     }
 
     function onRootInput(event) {
