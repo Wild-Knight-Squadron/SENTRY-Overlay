@@ -2,15 +2,17 @@
 
 SENTRY Overlay is a desktop companion for Star Citizen. Track players and ships in the control panel and keep only the information you need over the game.
 
-## 0.1.139 release candidate
+## 0.1.139 (Development release)
 
-This source is staged for verification. For a published build, use **Releases** in the public SENTRY-Overlay repository. Stable follows full releases. Development release also offers development releases. Staging does not change either channel.
+**0.1.139** is published on GitHub as a Development release (22 December 2026). Open **Releases** in this repository to download it. It ships a Windows zip, a Linux AppImage and `SHA256SUMS`. **0.1.137** remains the stable release. **0.1.138** is an older pre-release.
+
+**Stable** follows full releases. **Development release** in Options → Updates also offers GitHub development releases (published as pre-releases). A development release may not be stable or have passed a complete security or legal review.
 
 - **Contacts** opens the Roster. Choose Views for fields and filters, Manual links to connect players and ships, In flight for HUD lists, or Table for the detailed grid.
 - **Options** has a setting finder (**Ctrl+F**). Choose **Roster & ships** for desktop contacts, **In-flight lists** for the HUD or **Contact table** for grid columns.
 - **Options → Reader & inputs** contains the optional name reader. Sign in with NAVCOM-ID, select the game window and choose **Enable name reader**. IRIS 2.2 is the default. **Name reader engine** also offers **Tesseract (fallback)**. Use **Name labels** to set fields and placement.
 - **Options → Game telemetry** can detect the game on Windows or Linux with Wine or Proton. You can also choose a channel folder. Authentication uses a one-use passphrase when requested. Warning settings persist even when the reader is off. Telemetry is off by default, read-only and never shared, uploaded or streamed elsewhere.
-- **Options → Updates** controls the update channel. Testing now handles download redirects while keeping checksum verification.
+- **Options → Updates** controls the update channel. Development release follows download redirects while keeping checksum verification.
 
 See the [usage guide](docs/USAGE.md), [telemetry guide](docs/GAME-TELEMETRY.md) and [changelog](CHANGELOG.md).
 
@@ -56,13 +58,13 @@ Artifacts: `dist/sentry-overlay-0.1.139-linux-x64.AppImage`, `.deb`, `.rpm`, and
 | Document | What it covers |
 | --- | --- |
 | `docs/USAGE.md` | Installing and using the Overlay, Settings, update channels, name reader, Game telemetry, privacy |
-| [Game telemetry and warnings](docs/GAME-TELEMETRY.md) | Installation detection, local connection status, passphrase setup, warning preferences and verification for #5 and #6 |
+| [Game telemetry and warnings](docs/GAME-TELEMETRY.md) | Finding the game, local connection status, one-use passphrase, and warning preferences |
 | `docs/EAC-AND-TOS.md` | How the Overlay stays outside the game process, Easy Anti-Cheat notes, local telemetry boundaries |
 | `docs/LINUX.md` | Linux packages, apt/rpm/AUR channels, Wayland notes |
 | `docs/ARCHITECTURE.md` | Developer and UI guide: process layout, windows, IPC bridge, UI entry points, tests, API and sign-in |
 | `docs/BUILD.md` | Pinned build environment, build steps and packaging commands |
 | `docs/RELEASE.md` | Release batching, channels and source archives |
-| `docs/ROADMAP.md` | Planned features for 0.1.139 and later |
+| `docs/ROADMAP.md` | What 0.1.139 shipped, and what is planned next |
 | `docs/ui-split.md` | Design note: control panel vs in-game overlay |
 | `CONTRIBUTING.md` | How to contribute, run checks, and sign off commits |
 

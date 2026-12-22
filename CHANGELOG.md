@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.139 — staged for verification
+## 0.1.139 — 2026-12-22 (Development release)
 
 - **Development release channel.** Options → Updates → **Update channel** now calls the former Testing (pre-release builds) choice **Development release**. Selecting it shows a warning that a development release may not be stable or have passed a complete security or legal review. The saved setting is unchanged, so existing choices carry over.
 - **Updater downgrade guard.** A release tag such as v0.1.137 is now compared correctly with the installed version, so an older release is never installed without confirmation. The downgrade confirmation also applies when the update check falls back to the website manifest.
@@ -10,7 +10,7 @@
 - **Reader & inputs** puts capture and engine selection in Options. IRIS 2.2 is the default and Tesseract remains available. Fixed startup for both engines. Use Name labels to choose the details beside detected names.
 - **Game telemetry** can find the running game on Windows and Linux with Wine or Proton. Choose a folder manually or use Game.log as a fallback. Connection states are clearer and the first frame now reaches the decoder. Authentication uses a one-use passphrase when requested.
 - **Survival and ship warnings** retain switches and thresholds after rapid edits and restarts, including when telemetry is off. [Game telemetry](docs/GAME-TELEMETRY.md) is optional, off by default, read-only and never shared, uploaded or streamed elsewhere.
-- **Testing updates** now follow release asset redirects before checking the download. Checksum verification remains required.
+- **Development release updates** now follow release asset redirects before checking the download. Checksum verification remains required.
 
 ## 0.1.138 — 2026-12-21
 

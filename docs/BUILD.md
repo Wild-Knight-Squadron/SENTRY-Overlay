@@ -1,6 +1,6 @@
 # Building SENTRY Overlay 0.1.139
 
-Use the staged checkout for a candidate build. For an existing release, use its exact revision or the automatic source archive on the release page. See [Release preparation](RELEASE.md).
+Use this checkout, the `v0.1.139` tag, or the automatic source archive on the 0.1.139 release page. See [Release preparation](RELEASE.md).
 
 ## Build environment
 
@@ -10,7 +10,7 @@ Use the staged checkout for a candidate build. For an existing release, use its 
 | npm | 11.x (probe: `npm --version`) | resolved toolchain probe, this release |
 | Electron | **31.7.7** (exact) | `package.json` `devDependencies.electron`, `package-lock.json` |
 | electron-builder | **25.1.8** (resolved from `^25.1.8`) | `package-lock.json` |
-| Rust (host + wasm) | `rustc 1.89.0` used for staging via `rustup` | Staging check |
+| Rust (host + wasm) | `rustc 1.89.0` used for this release via `rustup` | This release |
 | Rust target | `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`) | IRIS wasm crate |
 | fakeroot | any current | Linux pack host (`docs/LINUX.md`) |
 | dpkg-deb | any current | Linux pack host (`docs/LINUX.md`) |
