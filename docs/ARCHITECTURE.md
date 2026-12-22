@@ -114,7 +114,7 @@ method, search `src/main/preload-shared.js` for the method name, then search
 | --- | --- | --- | --- |
 | Control panel (Contacts, chrome, drawers) | `contacts.html` | `contacts.js`, `contact-workspace.js`, `contact-views.js`, `quick-bar.js`, `contact-model.js`, `api.js` and helpers | `styles.css`, `contact-workspace.css` |
 | Search | `index.html` | `app.js`, `typeahead.js`, `brief-fields.js` | `styles.css` |
-| Options / Settings (tabs: Appearance, Windows & HUD, Overlay Configuration, Reader & inputs, Profile brief, Account & Updates, Game telemetry, Data & Privacy, About) | `settings.html` | `settings.js`, `overlay-config-panel.js`, `data-privacy.js`, `factory-default-modal.js` | `styles.css`, `overlay-config-panel.css` |
+| Options / Settings (Desktop, In game, SENTRY) | `settings.html` | `settings.js`, `options.js`, `contact-views.js`, `overlay-config-panel.js`, `data-privacy.js`, `factory-default-modal.js` | `styles.css`, `overlay-config-panel.css`, `options.css` |
 | In-game overlay, widgets, config mode | `ingame-hud.html` | `ingame-hud.js`, `flight-views.js`, `hud-layout.js`, `intel-feed.js`, `overlay-config-panel.js`, `warning-toasts.js` | `styles.css`, `flight-views.css`, `overlay-config-panel.css`, `name-tags.css` |
 | Name tags | `ingame-hud.html` | `name-tags.js`, `name-tag-info.js`, `name-tag-type.js`, `name-tag-samples.js` | `name-tags.css` |
 | Data view and Data flow pop-out | `intel-streams.html` | `intel-streams.js`, `data-view.js`, `data-flow.js`, `df-fit.js` | `data-view.css` |
@@ -176,7 +176,7 @@ tools. The Overlay itself uses a NAVCOM-ID session, not a personal token.
 
 ### NAVCOM-ID sign-in flow
 
-1. The user chooses **Sign in with NAVCOM-ID** (Options → Account & Updates).
+1. The user chooses **Sign in with NAVCOM-ID** (Options → Account & groups).
 2. The Overlay opens a NAVCOM-ID sign-in window. On Windows the
    Discord authorization stays in that window; on Linux it opens in the system
    browser and returns through a local handoff or the `sentry-overlay://` link.

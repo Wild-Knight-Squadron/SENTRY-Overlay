@@ -617,7 +617,7 @@
         '</div><div class="cv-tools"><label>Grouping' +
         pick(modes, config.flight, "flight", "HUD grouping") +
         "</label><label>Rows" +
-        pick({ 2: 2, 4: 4, 6: 6, 8: 8, 10: 10, 12: 12 }, config.limit, "limit", "Main rail rows") +
+        pick(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, i + 1])), config.limit, "limit", "Main rail rows") +
         "</label><label>Pilot expires" +
         pick(
           {
@@ -1065,7 +1065,21 @@
       render();
       $('[data-pick="' + chosen + '"]')?.focus({ preventScroll: true });
     });
-    return { refresh };
+    function sync(preferences) {
+      const next = V.normalize(preferences);
+      if (JSON.stringify(next) === JSON.stringify(config)) return;
+      const visibilityChanged = findView(editView.id)?.show !== next.views.find((v) => v.id === editView.id)?.show;
+      config = next;
+      library = next.views;
+      rosterView = next.selected;
+      baseOn = next.main;
+      // Preserve a filter being edited when another surface toggles visibility.
+      const current = findView(editView.id);
+      if (!changed) editView = clone(current || library[0]);
+      else if (current && visibilityChanged) editView.show = current.show;
+      if (view === "desk" || view === "hud" || (view === "views" && !changed)) render();
+    }
+    return { refresh, sync };
   }
   root.ContactWorkspace = { mount };
 })(window);

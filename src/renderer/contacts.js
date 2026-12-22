@@ -742,7 +742,7 @@ async function qbMenuPick(id, value) {
   else if (id === "groupBy-pick") await persist(QB.groupByPatch(state.settings, qbContactsTarget(), value));
   else if (id === "density") await persist({ density: QB.nextIn(QB.DENSITY, state.settings.density || "standard") });
   else if (id === "pinnedOnly") state.qb.pinnedOnly = !state.qb.pinnedOnly;
-  else if (id === "columns") { if (native && native.openSettings) native.openSettings("appearance"); }
+  else if (id === "columns") { if (native && native.openSettings) native.openSettings("table"); }
   else if (id === "clearParty") {
     if (native && native.clearParty) await native.clearParty();
     await loadContacts();
@@ -2224,6 +2224,7 @@ async function applySettings(next) {
   if (!next || typeof next !== "object") return;
   const signedWas = Boolean(state.settings.signedIn || state.signedIn);
   state.settings = next;
+  workspace?.sync(next.contactWorkspace);
   const signedNow = Boolean(next.signedIn);
   if (signedNow !== signedWas) {
     if (window.SentryApi && SentryApi.applySettings) SentryApi.applySettings(next);

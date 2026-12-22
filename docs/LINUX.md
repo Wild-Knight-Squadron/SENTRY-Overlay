@@ -274,7 +274,7 @@ The approach chosen in the spike is implemented as the Linux overlay window poli
   focusability flips only when it actually changes, the layer shows with
   `showInactive`, and no focus/blur path touches z-order, so hovering the
   overlay or changing settings never steals the game's focus.
-- **Clear message and monitor fallback.** Options (Windows & HUD tab) shows
+- **Clear message and monitor fallback.** Options (In-game HUD tab) shows
   a session report (`linuxOverlaySessionReport`) instead of the old
   "Windows-only" framing: on X11/XWayland the overlay follows the game
   window when X11 tools are available; on a Wayland session the report says

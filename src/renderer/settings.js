@@ -55,9 +55,26 @@ function escapeHtml(value) {
 
 async function persist(patch) {
   if (native) {
-    state.settings = await native.setSettings(patch);
+    const status = globalThis.SentryOptions?.saveStatus;
+    const before = state.settings;
+    status?.("start");
+    try {
+      const result = await native.setSettings(patch);
+      if (state.settings === before) state.settings = result;
+      status?.("done");
+    } catch (error) {
+      if (!status) throw error;
+      status("failed");
+      state.settings = await native.getSettings().catch(() => before);
+      applyForm();
+      if ("gameTelemetryInstallPath" in patch) throw error;
+    }
   } else {
+    if (patch.contactWorkspace) {
+      patch = { ...patch, contactWorkspace: ContactViews.applyPatch(state.settings.contactWorkspace, patch.contactWorkspace) };
+    }
     Object.assign(state.settings, patch);
+    applyForm();
     if (bus) bus.postMessage({ type: "settings", settings: { ...state.settings } });
   }
   return state.settings;
@@ -286,18 +303,18 @@ function paintUpdateAvailability() {
   }
 }
 
-// 0.1.119 Options 8 -> 5 tabs. Old tab names still open the right place.
-// 0.1.138 (ticket 1085): the sixth tab is overlayconfig; the old "overlay"
-// alias keeps mapping to windows (never to the new tab).
-const TAB_ALIASES = { display: "appearance", overlay: "windows", contacts: "appearance", reader: "inputs", updates: "account" };
+const TAB_ALIASES = { display: "appearance", overlay: "windows", reader: "inputs", columns: "table" };
 function showTab(rawName) {
-  const name = TAB_ALIASES[rawName] || rawName;
+  const requested = TAB_ALIASES[rawName] || rawName;
+  const options = globalThis.SentryOptions;
+  const name = options && !$("tab-" + requested) ? "appearance" : requested;
   document.querySelectorAll(".settings-tabs [role='tab']").forEach((btn) => {
     btn.setAttribute("aria-selected", btn.dataset.tab === name ? "true" : "false");
   });
   document.querySelectorAll(".settings-panel").forEach((panel) => {
     panel.hidden = panel.dataset.panel !== name;
   });
+  options?.select(name);
   if (name === "inputs") maybeListCaptureSourcesForReader();
   if (name === "privacy") refreshMyData();
   if (name === "about") renderAbout();
@@ -425,11 +442,11 @@ async function refreshSources(opts) {
 }
 
 function applyForm() {
+  window.SentryOptions?.paint(state.settings);
   $("opacity").value = Math.round(state.settings.opacity * 100);
   $("opacity-val").textContent = `${Math.round(state.settings.opacity * 100)}%`;
   $("search-citizens-only").checked = state.settings.searchCitizensOnly !== false;
   if ($("after-open")) $("after-open").value = afterOpenOf(state.settings);
-  $("scanner").checked = Boolean(state.readerAllowed && state.settings.scannerEnabled);
   // reflect the persisted engine choice (0.1.138: default IRIS).
   if ($("name-reader-engine")) {
     $("name-reader-engine").value = state.settings.nameReaderEngine === "tesseract" ? "tesseract" : "iris";
@@ -439,10 +456,10 @@ function applyForm() {
   if ($("hud-enabled")) $("hud-enabled").checked = Boolean(hudOverlayOk() && state.settings.hudEnabled);
   paintHudAvailability();
   paintUpdateAvailability();
-  if ($("hud-editor-hotkey")) $("hud-editor-hotkey").value = state.settings.hudEditorHotkey || "CommandOrControl+Shift+S";
+  if ($("hud-editor-hotkey") && document.activeElement !== $("hud-editor-hotkey")) $("hud-editor-hotkey").value = state.settings.hudEditorHotkey || "CommandOrControl+Shift+S";
   if ($("open-at-login")) $("open-at-login").checked = Boolean(state.settings.openAtLogin);
   if ($("game-log-enabled")) $("game-log-enabled").checked = Boolean(state.settings.gameLogEnabled);
-  if ($("game-log-path")) $("game-log-path").value = state.settings.gameLogPath || "";
+  if ($("game-log-path") && document.activeElement !== $("game-log-path")) $("game-log-path").value = state.settings.gameLogPath || "";
   if ($("game-log-debug-forward")) $("game-log-debug-forward").checked = state.settings.gameLogDebugForward === true;
   if ($("game-telemetry-enabled")) $("game-telemetry-enabled").checked = state.settings.gameTelemetryEnabled === true;
   paintTelemetrySource();
@@ -646,7 +663,14 @@ function paintReaderPreview() {
   const allowed = Boolean(state.readerAllowed);
   if (soon) soon.hidden = allowed;
   if (controls) controls.hidden = !allowed;
-  if ($("scanner")) $("scanner").disabled = !allowed;
+  if ($("scanner")) {
+    $("scanner").disabled = !allowed;
+    $("scanner").checked = allowed && Boolean(state.settings.scannerEnabled);
+  }
+  if ($("reader-signin")) $("reader-signin").hidden = state.signedIn;
+  if (soon) soon.textContent = state.signedIn
+    ? "The name reader is unavailable for this account."
+    : "Sign in with NAVCOM-ID to use the name reader.";
 }
 
 async function syncNavcom() {
@@ -1043,8 +1067,7 @@ function ensureOverlayConfigTab() {
 }
 
 function bindOverlayConfigTab() {
-  // 0.1.138 (OPT-138-14): pointer buttons from the old Windows & HUD and
-  // Input details controls switch to the Overlay Configuration tab.
+  // Both the HUD and reader pages open the shared widget controls.
   const jump = () => showTab("overlayconfig");
   const winBtn = $("btn-open-overlay-config");
   if (winBtn) winBtn.addEventListener("click", jump);
@@ -1408,6 +1431,11 @@ function warningBook() {
   return out;
 }
 
+// Show the same units for survival and fuel. Keep the stored schema unchanged.
+function warningPercent(w, threshold) {
+  return w.kind === "fraction" ? Number((threshold * 100).toFixed(6)) : Math.round(threshold);
+}
+
 function paintTelemetryWarnings() {
   const list = $("telemetry-warnings-list");
   if (!list) return;
@@ -1421,7 +1449,7 @@ function paintTelemetryWarnings() {
       const checkbox = list.querySelector('[data-wt-enabled="' + w.id + '"]');
       const field = list.querySelector('[data-wt-threshold="' + w.id + '"]');
       if (checkbox) checkbox.checked = book[w.id].enabled;
-      if (field && field !== document.activeElement) field.value = String(book[w.id].threshold);
+      if (field && field !== document.activeElement) field.value = String(warningPercent(w, book[w.id].threshold));
     }
     return;
   }
@@ -1430,7 +1458,7 @@ function paintTelemetryWarnings() {
     const entry = book[w.id] || { enabled: w.defaultEnabled, threshold: w.defaultThreshold };
     const hasThreshold = w.kind === "fraction" || w.kind === "percent";
     const thresholdVal = hasThreshold
-      ? (w.kind === "percent" ? Math.round(entry.threshold) : entry.threshold)
+      ? warningPercent(w, entry.threshold)
       : "";
     rows.push(`<div class="wt-setting" data-wt-id="${escapeHtml(w.id)}">
       <label class="toggle">
@@ -1438,10 +1466,10 @@ function paintTelemetryWarnings() {
         <span>${escapeHtml(w.label)}</span>
       </label>
       ${hasThreshold ? `<label class="field wt-threshold">
-        <span>${w.kind === "percent" ? "At or below (%)" : "At or below (0–1)"}</span>
+        <span>At or below (%)</span>
         <input type="number" data-wt-threshold="${escapeHtml(w.id)}"
-          min="0" max="${w.kind === "percent" ? "100" : "1"}"
-          step="${w.kind === "percent" ? "1" : "0.05"}" value="${thresholdVal}">
+          min="0" max="100" aria-label="${escapeHtml(w.label)} threshold (%)"
+          step="${w.kind === "percent" ? "1" : "any"}" value="${thresholdVal}">
       </label>` : ""}
     </div>`);
   }
@@ -1465,12 +1493,11 @@ function bindTelemetryWarnings() {
     if (enabledId) {
       edit = { enabled: Boolean(target.checked) };
     } else {
-      let value = target.value === "" ? w.defaultThreshold : Number(target.value);
-      if (!Number.isFinite(value)) value = w.defaultThreshold;
-      if (w.kind === "percent") value = Math.max(0, Math.min(100, Math.round(value)));
-      else value = Math.max(0, Math.min(1, value));
-      edit = { threshold: value };
-      target.value = String(value);
+      const value = target.value === "" ? NaN : Number(target.value);
+      const percent = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : warningPercent(w, w.defaultThreshold);
+      const threshold = w.kind === "fraction" ? percent / 100 : Math.round(percent);
+      edit = { threshold };
+      target.value = String(warningPercent(w, threshold));
     }
     const book = warningBook();
     Object.assign(book[w.id], edit);
@@ -1656,6 +1683,7 @@ function cancelGameLogUpload() {
 }
 
 function bindUi() {
+  window.SentryOptions.bind(showTab, persist);
   document.addEventListener("click", (event) => {
     const link = event.target && event.target.closest && event.target.closest("[data-external]");
     if (!link) return;
@@ -1937,7 +1965,7 @@ function bindUi() {
   bindFactoryDefault();
 }
 
-// OPT-138-24 (ticket 1096): the "Factory default" modal in Account & Updates.
+// Factory reset is under About & support.
 // Opened by the red button; content comes from factoryResetPlan(); the red
 // "Erase and restart" button stays disabled until the exact string is typed;
 // Cancel is the default focus; Esc and a backdrop click cancel without
@@ -2197,7 +2225,7 @@ async function init() {
       state.settings = next;
       if (window.SentryApi && SentryApi.applySettings) SentryApi.applySettings(next);
       applyForm();
-      syncNavcom();
+      if (Boolean(next.signedIn) !== state.signedIn) syncNavcom();
     });
     native.onUpdate(renderUpdate);
     renderUpdate(await native.getUpdate());
@@ -2215,7 +2243,6 @@ async function init() {
   else paintLinuxSourcePlaceholder();
   await syncNavcom();
   refreshReleaseList(false);
-  showTab(requestedTab());
   requestAnimationFrame(fitWindow);
 }
 

@@ -29,17 +29,25 @@ There is no installer and nothing is written into Star Citizen.
 
 The control panel is a clickable desktop window. Drag the title bar to move it. Use **Contacts**, **Search**, **Data**, **Events**, **Options** or **Battle** to switch tools. The gear opens the Options drawer inside the control panel. Choose Contacts to return to the roster.
 
-| Options tab | What to do there |
-| --- | --- |
-| Appearance | Adjust desktop presentation and density. |
-| Windows & HUD | Set window behavior and the config mode hotkey. |
-| Overlay Configuration | Enable the HUD, edit widgets and turn name tags on or off. |
-| Reader & inputs | Select the capture source, name reader engine and Game.log. |
-| Profile brief | Choose and order citizen and organization fields. |
-| Account & Updates | Sign in, check for updates and choose a channel or release. |
-| Game telemetry | Find your local game installation and configure survival and ship warnings. |
-| Data & Privacy | Review sharing, diagnostics and data controls. |
-| About | Review the license, copyright and third-party notices. |
+Use **Find** or **Ctrl+F** to jump to a setting. A wide drawer shows all categories down the left. In a narrow drawer, select the current category at the top to switch pages. Use the arrow keys and Enter to choose a page or Esc to close the list.
+
+| Group | Options page | What to do there |
+| --- | --- | --- |
+| Desktop | Control panel | Start at login, keep windows on top, adjust opacity, drawer position, row spacing and event times. |
+| Desktop | Roster & ships | Choose a saved view or group all contacts. Set when sightings expire and which ships appear. |
+| Desktop | Contact table | Change table layouts, party filtering, text size, colors and columns. |
+| Desktop | Search & profiles | Choose search behavior and reorder profile fields. |
+| In game | In-game HUD | Turn on the HUD and set the shortcut for arranging widgets. |
+| In game | Overlay Configuration | Enter config mode, place widgets and choose name tag fields. |
+| In game | In-flight lists | Choose main rail grouping, row count and link names. Turn saved lists on or off independently. |
+| In game | Reader & inputs | Choose capture source, reading engine and Game.log. Expand the upload section for separate debugging controls. |
+| In game | Game telemetry | Find your local game installation and configure survival and ship warnings. |
+| SENTRY | Account & groups | Sign in or manage Share Groups. |
+| SENTRY | Data & Privacy | Review sharing, uploads and data controls. |
+| SENTRY | Updates | Check for updates or choose a channel and release. |
+| SENTRY | About & support | Read notices, send diagnostic logs or expand the reset controls. |
+
+**Roster & ships** and **In-flight lists** share preferences with the control panel. Switching the desktop to a saved view uses its filters and fields. Choose **All contacts** to change desktop grouping again. Use **Views** to edit filters and **In flight** to order fields. The **Contact table** page changes the detailed grid separately.
 
 ### Players, ships and saved views
 
@@ -74,7 +82,7 @@ Config mode is the only overlay mode besides normal play.
 
 **Ways in**
 
-1. **Ctrl+Shift+S** (labelled **Config mode hotkey** in Windows & HUD; remappable). Does nothing while the overlay is off, and does nothing to the control panel.
+1. **Ctrl+Shift+S** (labelled **Config mode hotkey** in In-game HUD; remappable). Does nothing while the overlay is off, and does nothing to the control panel.
 2. Options → **Overlay Configuration** → **Turn config mode on**. The button is disabled with **Turn on the in-game HUD first** until the overlay is enabled. While config mode is on it reads **Turn config mode off**. The status line is **Overlay is off**, **Overlay on: play mode**, or **Overlay on: config mode**.
 
 On Linux, especially Wayland, the hotkey may not work. Use the Options tab.
@@ -94,7 +102,7 @@ On Linux, especially Wayland, the hotkey may not work. Use the Options tab.
 
 The same panel is in the overlay window (config mode) and in Options → **Overlay Configuration**. A change in one place shows in the other.
 
-Both **Windows & HUD** and **Reader & inputs** have an **Open Overlay Configuration** button. It opens the shared panel for widgets and name tags.
+Both **In-game HUD** and **Reader & inputs** have an **Open Overlay Configuration** button. It opens the shared panel for widgets and name tags.
 
 The panel itself:
 
@@ -127,7 +135,7 @@ In config mode the overlay also draws four sample names so you can see the curre
 
 ## Update channel
 
-Options → Account & Updates → **Update channel**.
+Options → Updates → **Update channel**.
 
 - **Stable (default)** offers the newest verified full release. Pre-release builds are never offered on Stable.
 - **Testing (pre-release builds)** also offers GitHub pre-releases, such as 0.1.138.
@@ -138,7 +146,7 @@ Builds that are older than 0.1.138 do not have this setting. To try a pre-releas
 
 ## Release picker
 
-Options → Account & Updates → **Release**.
+Options → Updates → **Release**.
 
 - **Follow channel (latest)** (the empty choice) tracks **Update channel** (Stable or Testing).
 - The list is published Overlay builds only. Git branches are not offered.
@@ -147,7 +155,7 @@ Options → Account & Updates → **Release**.
 
 ## Factory default
 
-Options → Account & Updates → **Factory default**. The hint: **Erases all Overlay settings and local data on this computer and restarts the Overlay as if freshly installed.**
+Options → About & support → Reset this installation → **Factory default**. The hint: **Erases all Overlay settings and local data on this computer and restarts the Overlay as if freshly installed.**
 
 1. Click **Factory default...**
 2. The dialog is **Erase everything and restart?**
@@ -185,20 +193,20 @@ Scanning slows down on its own when the captured window is not in front or the p
 
 ## NAVCOM-ID
 
-Options → Account & Updates → Sign in with NAVCOM-ID. The popup opens NAVCOM-ID. On Windows, Discord authorization stays in that Overlay window (web Discord). On Linux, Overlay opens Discord authorize in your system browser and shows “Continue in your browser…” in the popup (OAuth returns via `sentry-overlay://`). Overlay blocks the Discord app handoff so the popup can finish in seconds instead of waiting on Discord’s open-app interstitial. After you approve SENTRY, Overlay keeps you signed in across restarts until you sign out. Briefs, search rows, and name-reader tags can then show your private reputation and note counts. Public SENTRY data does not require sign-in.
+Options → Account & groups → Sign in with NAVCOM-ID. The popup opens NAVCOM-ID. On Windows, Discord authorization stays in that Overlay window (web Discord). On Linux, Overlay opens Discord authorize in your system browser and shows “Continue in your browser…” in the popup (OAuth returns via `sentry-overlay://`). Overlay blocks the Discord app handoff so the popup can finish in seconds instead of waiting on Discord’s open-app interstitial. After you approve SENTRY, Overlay keeps you signed in across restarts until you sign out. Briefs, search rows, and name-reader tags can then show your private reputation and note counts. Public SENTRY data does not require sign-in.
 
 ## Signing out
 
-Sign out from Options → Account. Signing out clears the name tags from the in-game overlay and deletes the local citizen and org lookup caches for that account. Public SENTRY data can still be searched while signed out.
+Sign out from Options → Account & groups. Signing out clears the name tags from the in-game overlay and deletes the local citizen and org lookup caches for that account. Public SENTRY data can still be searched while signed out.
 
 ## Game.log
 
-**Options → Reader & inputs** includes **Upload Game.log** (signed in). Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
+**Options → Reader & inputs → Game.log uploads and debugging** includes **Upload Game.log** (signed in). Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
 
 ## Updates
 
 - The overlay checks for a new build on startup and every 15 minutes, on the **Update channel** you chose (see above).
-- Options → Account & Updates → **Check for updates** runs a check immediately. If you are current, the note in Settings clears on its own.
+- Options → Updates → **Check for updates** runs a check immediately. If you are current, the note in Settings clears on its own.
 - A green banner appears **only** when a newer version is published. **Install and restart** applies it after verifying the SHA-256 from the SENTRY site (Windows zip and Linux AppImage). Debian/RPM/AUR installs show the package-manager command instead; tarball installs show a download link.
 - 0.1.0 does not contain the updater — install 0.1.1 from the Overlay page once.
 
@@ -253,7 +261,7 @@ minutes). Each row is Source, Event type,
 Narrative, Timestamp. Source is your own handle for local Game.log events, or
 the sharing player's handle (and their org/group when known) for shared intel.
 Event timestamps are relative ("9 minutes ago") or exact 24-hour local time
-(Options > Appearance); hover a time to see the other form. Source, Event type
+(Options > Control panel); hover a time to see the other form. Source, Event type
 and Timestamp columns can be toggled in that view (remembered on this PC); the
 narrative is always shown and wraps onto a second line if needed. Rows are
 oldest-first by the event's own timestamp (same idea as a Game.log tail). Filter
@@ -264,7 +272,7 @@ It is display-only and does not change what is shared or sent to SENTRY.
 ## Org avatars on grouped players
 
 When Contacts is grouped by org, each org header can show that org's avatar
-(Options > Appearance, on by default). Logos come from the org record SENTRY
+(Options > Contact table, on by default). Logos come from the org record SENTRY
 already returns. They load in the background, are held in memory for the app
 session only (not cached on disk), and fall back to initials when missing.
 

@@ -915,3 +915,6 @@ body.hud-drawer-open[data-drawer-side="left"] #contact-workspace {
 body.hud-drawer-open[data-drawer-side="bottom"] #contact-workspace {
   max-height: 42%;
 }
+
+body[data-density="compact"] #contact-workspace .cv-row { padding-block: 5px; }
+body[data-density="wide"] #contact-workspace .cv-row { padding-block: 15px; }
