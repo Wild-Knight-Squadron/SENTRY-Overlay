@@ -2,6 +2,7 @@
 
 ## 0.1.139 — staged for verification
 
+- **Options** now groups desktop, in-game and account settings. Find a setting with Ctrl+F. Roster and in-flight changes update the active views, and the Columns shortcut opens the table controls.
 - **Contacts** now opens on a compact roster. Combine players and ships, separate them, or focus on one type. Save filtered views with their own columns and show several lists in flight. Table keeps the detailed layout available.
 - **Manual links** lets you associate several players with several ships, remove a single pair or undo a change. A manual link is distinct from a pilot event reported by Game.log.
 - **Reader & inputs** puts capture and engine selection in Options. IRIS 2.2 is the default and Tesseract remains available. Fixed startup for both engines. Use Name labels to choose the details beside detected names.

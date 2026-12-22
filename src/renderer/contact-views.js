@@ -167,6 +167,17 @@
       main: x.main !== false,
     };
   }
+  // Options edits one preference at a time. Merge against the current library
+  // so changing a rail never replaces filters or fields from another window.
+  function applyPatch(previous, patch) {
+    const current = normalize(previous);
+    const next = { ...current, ...patch };
+    const visibility = patch?.visibility;
+    if (typeof visibility?.show === "boolean") {
+      next.views = current.views.map((v) => v.id === visibility.id ? { ...v, show: visibility.show } : v);
+    }
+    return normalize(next);
+  }
   const age = (sec) =>
     sec < 60 ? sec + "s" : sec < 3600 ? Math.floor(sec / 60) + "m" : Math.floor(sec / 3600) + "h";
   const noun = (n, label) => n + " " + label + (n === 1 ? "" : "s");
@@ -338,6 +349,7 @@
     modes,
     defaults,
     normalize,
+    applyPatch,
     validGroup,
     include,
     select,

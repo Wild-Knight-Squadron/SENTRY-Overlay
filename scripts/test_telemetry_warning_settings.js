@@ -150,6 +150,7 @@ function start(file) {
   for (const fn of [
     "async function persist(",
     "function warningsHelper(",
+    "function warningPercent(",
     "function warningBook(",
     "function bindTelemetryWarnings(",
   ]) {
@@ -176,13 +177,15 @@ function start(file) {
       const { ctx, renderer, change, sent } = start(file);
       const check = (id, checked) => change({ target: { dataset: { wtEnabled: id }, checked } });
       const threshold = (id, value) => change({ target: { dataset: { wtThreshold: id }, value } });
+      assert.equal(renderer.warningPercent({ kind: "fraction" }, 0.29), 29);
+      assert.equal(renderer.warningPercent({ kind: "percent" }, 37), 37);
       const pending = TelemetryWarnings.WARNINGS.map((w) => check(w.id, !w.defaultEnabled));
       await Promise.all([
         ...pending,
         threshold("lowOxygen", "0"),
-        threshold("lowHunger", "0.15"),
+        threshold("lowHunger", "15"),
         threshold("lowHydrogenFuel", "37"),
-        threshold("lowThirst", "0.8"),
+        threshold("lowThirst", "80"),
       ]);
       await check("hit", true);
       const expected = TelemetryWarnings.defaultWarnings();

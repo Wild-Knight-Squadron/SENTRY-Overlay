@@ -76,12 +76,12 @@ SENTRY ignores passphrase settings in the game files. Only the packaged Settings
 
 ## Issue #6 — Saving survival and ship warnings
 
-Open **Options → Game telemetry → Survival and ship warnings**. Each checkbox saves independently. Edit a threshold and leave the field to commit it. The changes apply with the reader on or off. Restarting SENTRY retains the choices.
+Open **Options → Game telemetry → Survival and ship warnings**. Each switch saves independently. Enter all thresholds as percentages. Existing preferences convert automatically for display. Edit a threshold and leave the field to commit it. The changes apply with the reader on or off. Restarting SENTRY retains the choices.
 
 | Warning | Default | Unit |
 | --- | --- | --- |
-| Low oxygen, low hunger, low thirst | On at 0.25 each | Fraction from 0 to 1. For example, 0.20 means 20%. |
-| Low hydrogen fuel | On at 20 | Whole percent from 0 to 100. Enter 20 for 20%. |
+| Low oxygen, low hunger, low thirst | On at 25% each | Percent from 0 to 100. Enter 20 for 20%. |
+| Low hydrogen fuel | On at 20% | Whole percent from 0 to 100. Enter 20 for 20%. |
 | Hit, missile, downed | On | Event or warning light, no threshold |
 | Unbreathable air, radiation | Off | Condition, no threshold |
 

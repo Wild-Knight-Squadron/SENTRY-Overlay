@@ -65,7 +65,7 @@ function loadSandbox(native, els) {
   const moduleSrc = fs.readFileSync(path.join(root, "src/renderer/factory-default-modal.js"), "utf8");
   vm.runInContext(moduleSrc, sandbox);
   const settingsSrc = fs.readFileSync(path.join(root, "src/renderer/settings.js"), "utf8");
-  const start = settingsSrc.indexOf("// OPT-138-24 (ticket 1096): the \"Factory default\" modal");
+  const start = settingsSrc.indexOf("function fdEl(id) {");
   const end = settingsSrc.indexOf("function onFieldClick(event) {");
   assert.ok(start >= 0 && end > start, "factory-default block found in settings.js");
   const block = settingsSrc.slice(start, end);

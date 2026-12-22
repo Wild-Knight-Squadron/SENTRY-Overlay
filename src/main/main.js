@@ -4600,7 +4600,7 @@ function registerIpc() {
       next.shipColumns != null ? next.shipColumns : settings.shipColumns,
       "ship",
     );
-    next.contactWorkspace = ContactViews.normalize(next.contactWorkspace ?? settings.contactWorkspace);
+    next.contactWorkspace = ContactViews.applyPatch(settings.contactWorkspace, patch.contactWorkspace);
     next.contactsFilters = ContactModel.normalizeFilters(
       next.contactsFilters != null ? next.contactsFilters : settings.contactsFilters,
     );

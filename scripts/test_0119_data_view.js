@@ -172,13 +172,13 @@ const S = "pub_use1b_1_1";
   assert.ok(/doc\.hidden/.test(flow) && /prefers-reduced-motion/.test(flow));
 }
 
-// 9) UI surfaces: Data tab, no Share/Intel tabs, Options 9 tabs, no first-run tutorial.
+// 9) UI surfaces: Data tab, no Share/Intel tabs, grouped Options, no first-run tutorial.
 {
   const contacts = read("src/renderer/contacts.html");
   assert.ok(/nav-label">Data</.test(contacts) && !/nav-label">Share</.test(contacts) && !/nav-label">Intel</.test(contacts));
   const settings = read("src/renderer/settings.html");
-  assert.strictEqual((settings.match(/role="tab"/g) || []).length, 9);
-  for (const t of ["about", "appearance", "windows", "overlayconfig", "telemetry", "brief", "account", "privacy", "inputs"]) assert.ok(settings.includes(`data-tab="${t}"`), t);
+  assert.strictEqual((settings.match(/role="tab"/g) || []).length, 13);
+  for (const t of ["about", "appearance", "windows", "overlayconfig", "telemetry", "brief", "account", "privacy", "inputs", "contacts", "table", "flight", "updates"]) assert.ok(settings.includes(`data-tab="${t}"`), t);
   assert.ok(settings.includes('id="reduce-animation"'));
   assert.ok(!/data-shared-origin=/.test(settings) && !/id="accept-unknown-shared"/.test(settings), "absorbed into filters");
   const dv = read("src/renderer/data-view.js") + read("src/renderer/intel-streams.html");
