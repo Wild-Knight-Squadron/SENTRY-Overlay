@@ -1,6 +1,6 @@
 # SENTRY Overlay architecture and developer guide
 
-This guide is for developers and UI contributors. It describes the 0.1.138 code
+This guide is for developers and UI contributors. It describes the 0.1.139 code
 layout, how the Overlay windows talk to each other, where to make UI changes,
 how to run the checks, and which SENTRY API and NAVCOM-ID documentation the
 Overlay relies on. For end-user instructions see `docs/USAGE.md`; for planned
@@ -30,13 +30,13 @@ process code in `src/main/`.
 | `src/main/main.js` | App entry point (`package.json` `"main"`). Creates every window, registers the IPC handlers, and wires the modules below. |
 | `src/main/preload.js` | Preload for most windows. Exposes `window.sentryOverlay`. Sandboxed windows cannot load local files, so the shared bridge is inlined here. |
 | `src/main/preload-shared.js` | The shared bridge implementation (`createSentryOverlayApi`). Keep it in sync with `preload.js`; `scripts/test_data_flow_popout_sandbox.js` checks that both expose the same API. |
-| `src/main/settings-preload.js` | Preload for the Options view. Adds the Game.log upload calls, which only Options may use. |
+| `src/main/settings-preload.js` | Preload for the Options view. Adds the Game.log upload, folder picker, telemetry scan and one-use authentication calls for Options. |
 | `src/main/navcom-login-preload.js`, `src/main/linux-login-preload.js` | Small preloads for the NAVCOM-ID sign-in windows. |
 | `src/main/settings-defaults.js`, `settings-security.js`, `overlay-config.js` | Settings defaults, which settings the UI may see or change, and the in-game overlay configuration. |
 | `src/main/updater.js`, `updater-lib.js`, `install-type.js` | Update checks, update channels (Stable / Testing), release picker, and install-type detection. |
 | `src/main/navcom-login.js`, `device-login.js`, `linux-auth-handoff.js`, `session-account.js` | NAVCOM-ID sign-in, the device-code fallback, the Linux browser handoff, and the signed-in account. |
 | `src/main/gamelog.js`, `gamelog-watchdog.js`, `archive-reader.js`, `parsepack.js` | Game.log tailing, parsing, and archived logs. |
-| `src/main/sc-telemetry.js`, `sc-telemetry-wire.js`, `telemetry-settings.js`, `telemetry-state.js`, `telemetry-warnings.js` | Optional local-only Star Citizen telemetry reader and its local warnings (off by default). |
+| `src/main/sc-telemetry.js`, `sc-telemetry-wire.js`, `telemetry-discovery.js`, `telemetry-session.js`, `telemetry-settings.js`, `telemetry-state.js`, `telemetry-warnings.js` | Optional local-only Star Citizen telemetry reader and its local warnings (off by default). |
 | `src/main/game-window.js`, `linux-game-window.js`, `win32-game.js`, `game-process.js` | Finding and following the Star Citizen window. |
 | `src/main/window-policy.js`, `view-teardown.js`, `win-drag.js` | Window behaviour, cleanup, and dragging frameless windows. |
 | `src/renderer/*.html` | One HTML file per window or view (section 4). |
@@ -112,17 +112,17 @@ method, search `src/main/preload-shared.js` for the method name, then search
 
 | UI area | HTML | JavaScript | CSS |
 | --- | --- | --- | --- |
-| Control panel (Contacts, chrome, drawers) | `contacts.html` | `contacts.js`, `quick-bar.js`, `contact-model.js`, `api.js` and helpers | `styles.css` |
+| Control panel (Contacts, chrome, drawers) | `contacts.html` | `contacts.js`, `contact-workspace.js`, `contact-views.js`, `quick-bar.js`, `contact-model.js`, `api.js` and helpers | `styles.css`, `contact-workspace.css` |
 | Search | `index.html` | `app.js`, `typeahead.js`, `brief-fields.js` | `styles.css` |
-| Options / Settings (tabs: Appearance, Windows & HUD, Overlay Configuration, Profile brief, Account & Updates, Game telemetry, Data & Privacy, About) | `settings.html` | `settings.js`, `overlay-config-panel.js`, `data-privacy.js`, `factory-default-modal.js` | `styles.css`, `overlay-config-panel.css` |
-| In-game overlay, widgets, config mode | `ingame-hud.html` | `ingame-hud.js`, `hud-layout.js`, `intel-feed.js`, `overlay-config-panel.js`, `warning-toasts.js` | `styles.css`, `overlay-config-panel.css`, `name-tags.css` |
+| Options / Settings (tabs: Appearance, Windows & HUD, Overlay Configuration, Reader & inputs, Profile brief, Account & Updates, Game telemetry, Data & Privacy, About) | `settings.html` | `settings.js`, `overlay-config-panel.js`, `data-privacy.js`, `factory-default-modal.js` | `styles.css`, `overlay-config-panel.css` |
+| In-game overlay, widgets, config mode | `ingame-hud.html` | `ingame-hud.js`, `flight-views.js`, `hud-layout.js`, `intel-feed.js`, `overlay-config-panel.js`, `warning-toasts.js` | `styles.css`, `flight-views.css`, `overlay-config-panel.css`, `name-tags.css` |
 | Name tags | `ingame-hud.html` | `name-tags.js`, `name-tag-info.js`, `name-tag-type.js`, `name-tag-samples.js` | `name-tags.css` |
 | Data view and Data flow pop-out | `intel-streams.html` | `intel-streams.js`, `data-view.js`, `data-flow.js`, `df-fit.js` | `data-view.css` |
 | Events | `narrative-log.html` | `narrative-log.js`, `narrative-map.js` | `styles.css` |
 | Feed | `feed-window.html` | `feed-window.js` | `styles.css` |
 | Battle | `battle-track.html` | `battle-track-window.js`, `battle-track.js` | `styles.css` |
 
-Script tags load files with a version query (`?v=0.1.138`) for cache busting.
+Script tags load files with a version query (`?v=0.1.139`) for cache busting.
 Keep that query in step with `package.json` when the version changes.
 
 Tips for UI work:
@@ -157,19 +157,7 @@ When you change UI behaviour, add or update a test in `scripts/` and update
 
 ## 6. SENTRY API and NAVCOM-ID
 
-The Overlay talks to the public SENTRY API at
-`https://sentry.wildknightsquadron.com`. Public documentation:
-
-| Topic | Link |
-| --- | --- |
-| SENTRY documentation home | https://sentry.wildknightsquadron.com/docs/ |
-| Public API overview | https://sentry.wildknightsquadron.com/docs/api.html and https://sentry.wildknightsquadron.com/api.html |
-| Interactive API reference | https://sentry.wildknightsquadron.com/api/v1/docs |
-| OpenAPI description | https://sentry.wildknightsquadron.com/api/v1/openapi.json |
-| Authenticated API (personal tokens) | https://sentry.wildknightsquadron.com/docs/secure-api.html |
-| Overlay guide | https://sentry.wildknightsquadron.com/docs/overlay.html and https://sentry.wildknightsquadron.com/overlay.html |
-| Privacy | https://sentry.wildknightsquadron.com/privacy.html |
-| NAVCOM-ID | https://navcom.ai |
+Use the SENTRY documentation site for the public API overview, interactive reference, OpenAPI description, personal token guide and privacy policy. The application uses the configured SENTRY service for account and lookup operations. Local game telemetry is kept separate from those requests.
 
 Endpoints the Overlay uses, grouped by area (see `src/renderer/api.js` and
 `src/main/main.js`):
@@ -188,12 +176,12 @@ tools. The Overlay itself uses a NAVCOM-ID session, not a personal token.
 
 ### NAVCOM-ID sign-in flow
 
-1. The user chooses **Sign in with NAVCOM-ID** (Options → Account).
-2. The Overlay opens a NAVCOM-ID sign-in window on **navcom.ai**. On Windows the
+1. The user chooses **Sign in with NAVCOM-ID** (Options → Account & Updates).
+2. The Overlay opens a NAVCOM-ID sign-in window. On Windows the
    Discord authorization stays in that window; on Linux it opens in the system
    browser and returns through a local handoff or the `sentry-overlay://` link.
 3. If the browser cannot finish sign-in, the device-code fallback shows a short
-   code and asks the user to approve it on navcom.ai.
+   code and asks the user to approve it in NAVCOM-ID.
 4. After approval, the main process keeps the session and the UI shows the
    signed-in state. The user stays signed in across restarts until sign-out.
 5. On sign-out the session is cleared, name tags are removed from the screen,

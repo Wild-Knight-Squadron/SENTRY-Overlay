@@ -2,18 +2,18 @@
 
 ## Install (Windows)
 
-1. Download the Windows zip (`sentry-overlay-<version>-win-x64.zip`) from https://sentry.wildknightsquadron.com/overlay.html, or from the [GitHub Releases](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases) page. The stable release is 0.1.137; 0.1.138 is a pre-release for testing.
+1. Open **Releases** in the public SENTRY-Overlay repository and download the Windows ZIP for the published build you want. This guide describes 0.1.139, which is staged for verification.
 2. Unzip to a folder you control (for example `Documents\SENTRY Overlay`).
 3. Run `SENTRY Overlay.exe`.
-4. Windows SmartScreen may warn on the first launch of an unsigned build. Choose **More info → Run anyway** only if you downloaded it from sentry.wildknightsquadron.com.
+4. If SmartScreen warns about an unsigned build, verify the source and compare the archive with the release checksum before running it.
 
 There is no installer and nothing is written into Star Citizen.
 
 ## Install (Linux)
 
-1. Download the Linux AppImage (`sentry-overlay-<version>-linux-x64.AppImage`) (or the `.deb` / `.rpm` / tarball) from the Overlay page, or install from the apt/dnf/zypper/AUR channels in `docs/LINUX.md`.
+1. Download the Linux AppImage (`sentry-overlay-<version>-linux-x64.AppImage`) (or the `.deb` / `.rpm` / tarball) from the published release, or install from the apt/dnf/zypper/AUR channels in `docs/LINUX.md`.
 2. `chmod +x` the AppImage and run it. Package installs provide `sentry-overlay` on `PATH`.
-3. Classic Overlay works: contacts, search, settings, feed, login/NAVCOM-ID. Drag the title bar / HUD chrome to move frameless windows.
+3. The control panel supports contacts, search, settings, feed, login/NAVCOM-ID. Drag the title bar / HUD chrome to move frameless windows.
 4. **The in-game grid overlay** is toggled from **Overlay: Enabled / Disabled** on the main window (also in Options). On Windows it follows the Star Citizen window. On Linux it follows the game window when window detection is available; otherwise it uses a chosen monitor (or the primary display) and Options says so. In play mode it is always click-through. The main Overlay window is always opaque and clickable. If the config mode hotkey is not available, use Options → **Overlay Configuration** → **Turn config mode on**.
 
 `sentry-overlay://` is registered for NAVCOM return where the desktop supports it. See `docs/LINUX.md`.
@@ -25,16 +25,34 @@ There is no installer and nothing is written into Star Citizen.
 - Click a result for the brief: avatar, title, enlisted date, public orgs (main org highlighted), and links out to SENTRY / RSI. On a citizen brief, click an org block to open that org’s profile.
 - `/` focuses the search box.
 
-## Display
+## Control panel and Options
 
-The main Overlay window is a **control panel**: opaque, clickable, and meant for a second monitor, away from the game. The in-game overlay is a separate layer. See `docs/ui-split.md`.
+The control panel is a clickable desktop window. Drag the title bar to move it. Use **Contacts**, **Search**, **Data**, **Events**, **Options** or **Battle** to switch tools. The gear opens the Options drawer inside the control panel. Choose Contacts to return to the roster.
 
-- Drag the top bar to move the control panel.
-- The gear opens a **separate options window** (tabs: Appearance, Windows & HUD, Overlay Configuration, Profile brief, Account & Updates, Data & Privacy).
-- The control panel’s main window is Contacts, with **Search**, **Data**, **Events**, **Options**, and **Battle** in the chrome. Double-click a player (or right-click **Open in SENTRY Search**) to open Search on that handle. **Data** / **Streams** (signed in) opens Intel Streams: who you allow to subscribe to your feed, and which senders you subscribe to. Destinations search citizens, orgs, and groups (avatar + type icon); the table shows entity type and × removes a destination. Sharing to an org or group offers your stream to those members. When someone adds you as a destination, they appear in your **Sources** list within a couple of seconds (they do not have to have Forward on yet). Org/group destination rows show how many members are overlay-active and on your shard. Source checkboxes are off-limits off-shard unless you right-click **Force enable**. Overlay only forwards events when Forward is on and a PU `shardId` is known (or the receiver force-enabled).
-- **Opacity** 25–100%.
-- **Compact** is a tight contacts list. **Standard** is a vertical dossier. **Wide** is a horizontal intel board. Resize freely — portrait stacks, landscape goes left-to-right.
-- **Brief** tab: pick which SENTRY-API fields appear on citizen and organization profiles, and the order they render.
+| Options tab | What to do there |
+| --- | --- |
+| Appearance | Adjust desktop presentation and density. |
+| Windows & HUD | Set window behavior and the config mode hotkey. |
+| Overlay Configuration | Enable the HUD, edit widgets and turn name tags on or off. |
+| Reader & inputs | Select the capture source, name reader engine and Game.log. |
+| Profile brief | Choose and order citizen and organization fields. |
+| Account & Updates | Sign in, check for updates and choose a channel or release. |
+| Game telemetry | Find your local game installation and configure survival and ship warnings. |
+| Data & Privacy | Review sharing, diagnostics and data controls. |
+| About | Review the license, copyright and third-party notices. |
+
+### Players, ships and saved views
+
+1. Start in **Roster**. Choose **Combined**, **Separate**, **Players** or **Ships**. Use the hull identifier to distinguish ships of the same model. **Table** keeps the detailed grid, sorting and context menus.
+2. Use **Manual links** when Game.log misses an association. Check the player and hull intersection for each pair. A player can link to multiple hulls and a hull to multiple players. Clear one check to remove that pair or use **Undo**. A link records an association. It does not promote a crew member to pilot or replace a timed control event.
+3. In **Views**, create a list, choose its fields and add rules. For example, match an organization and a nested **Any** group containing party membership or an escort tag. Create a second view for low reputation. A filter can use a field hidden from the list.
+4. Use **In flight** to choose the lists shown on the HUD. Use **Name labels** to choose fields, spacing and placement beside detected names. Turn the HUD on to see them in play.
+
+### Game telemetry
+
+Open **Options → Game telemetry**. This optional reader starts off. **Auto-detect** looks for the running game on Windows and Linux with Wine or Proton, then falls back to the configured Game.log. **Browse…** or **Apply** selects a channel folder. **Refresh** checks it without changing the choice. Enable telemetry in the game and in SENTRY. If prompted, enter the game's passphrase. SENTRY uses it for one connection attempt. SENTRY never saves it.
+
+Warning switches and thresholds save independently even with telemetry off. All telemetry remains local and read-only. It is never shared, uploaded or streamed elsewhere. See [Game telemetry and local warnings](GAME-TELEMETRY.md) for status messages, troubleshooting and checks.
 
 ## In-game overlay (beta)
 
@@ -46,7 +64,7 @@ Opt-in, off by default. Toggle it with **Overlay: Enabled / Disabled** on the co
 - **Config mode** is how you edit the overlay. See the section below.
 - Intel toasts fade after the configured lifetime (default 3 minutes; set under Overlay Configuration).
 - Layout is saved as fractions of the game window, keyed per monitor and resolution, so it survives resolution and aspect changes. Each widget has its own opacity and size in config mode. See `docs/ui-split.md`.
-- The control panel and its sister windows (Contacts, Search, Data, Events, Options, Battle) are normal desktop windows: clickable, focusable, and movable to another monitor. Close them to the tray if you only want the in-game overlay; leave the app running.
+- The control panel and its drawers stay on the desktop. Close them to the tray if you only want the in-game overlay; leave the app running.
 
 A previously customized classic click-through hotkey is reused as the config mode hotkey.
 
@@ -76,7 +94,7 @@ On Linux, especially Wayland, the hotkey may not work. Use the Options tab.
 
 The same panel is in the overlay window (config mode) and in Options → **Overlay Configuration**. A change in one place shows in the other.
 
-Windows & HUD and Input details each have **Open Overlay Configuration**, which switches to that tab. Windows & HUD’s hint: overlay-only settings (widget membership, name reader tags and their fields, overlay position) live in the Overlay Configuration tab. Input details: **Name tags on screen are configured in Options, Overlay Configuration.**
+Both **Windows & HUD** and **Reader & inputs** have an **Open Overlay Configuration** button. It opens the shared panel for widgets and name tags.
 
 The panel itself:
 
@@ -107,14 +125,14 @@ The info block sits to the right of the name, or to the left if there is no room
 
 In config mode the overlay also draws four sample names so you can see the current settings before a real tag appears: SynthPilotA (Global chat), SynthPilotB (Party), SynthTarget (Target), SynthNearby (Nearby names). A type that is off (or Show name tags off) is dimmed with **off**. Samples are made up, never stored, and never sent. Play mode has no samples; real tags still draw in config mode.
 
-## Update channel (0.1.138)
+## Update channel
 
 Options → Account & Updates → **Update channel**.
 
 - **Stable (default)** offers the newest verified full release. Pre-release builds are never offered on Stable.
 - **Testing (pre-release builds)** also offers GitHub pre-releases, such as 0.1.138.
 - Switching from Testing back to Stable offers the newest stable build. If that is a lower version than the one installed, it is only installed after you confirm the downgrade.
-- Every update is checked against its published SHA-256 before it is applied.
+- Testing follows release download redirects. Every update must match its published SHA-256 before installation.
 
 Builds that are older than 0.1.138 do not have this setting. To try a pre-release from an older build, download it from the GitHub Releases page.
 
@@ -153,12 +171,13 @@ Options → Account & Updates → **Factory default**. The hint: **Erases all Ov
 ## Name reader (optional)
 
 1. Set Star Citizen to **borderless windowed**.
-2. Open Settings → Enable name reader.
-   - 0.1.138: Settings → **Name reader engine** chooses **IRIS (default)** or **Tesseract (fallback)**. The change applies while the reader is running. If IRIS cannot start, the reader uses Tesseract for that session.
-3. Choose the Star Citizen window in **Capture source**.
-4. Tags appear near detected text. Which types draw is set in Options → **Overlay Configuration**; see Name tags for the fields each type shows. Sign in with NAVCOM-ID to use the name reader; intel tags and reputation on a tag need that sign-in. Nothing shown on a tag is sent anywhere.
-5. Contacts opens as its own overlay (default when the reader starts). It lists last-seen handles, main org, reputation, tags, and notes. Add typed filters (dates are before/after/between; reputation is over/under/equal). Fall-off drops a name after it has not been seen for the chosen time. Right-click a player or ship: **Ignore** hides it until Overlay restarts; **Pin** / **Unpin** keeps it at the top of the sort; **Make Note** (signed in) writes a SENTRY intel note; **Add debug notes** stores your feedback plus matching Game.log lines and reader crops to go out with **Upload Game.log**. Crops can show other players' names and chat; you can preview each crop and remove any you do not want to send.
-6. Turn the toggle **off** when you are done. That unloads capture and OCR completely. The Contacts window stays until you close it.
+2. Sign in with NAVCOM-ID and open **Options → Reader & inputs**. The gear on the Name reader row in Data also leads here.
+3. Choose the Star Citizen window under **Capture source**. On Linux, approve the system window picker when prompted. Use **Pick window again** to change a portal selection.
+4. **Name reader engine** defaults to **IRIS (default)**. Select **Tesseract (fallback)** to change engines. Check **Enable name reader**. If IRIS fails to initialize, the reader can fall back to Tesseract for the session.
+5. Turn on the in-game HUD and **Show name tags** under **Overlay Configuration**. Use **Contacts → Name labels** to select details for each type. Sign in with NAVCOM-ID to use the name reader. Intel tags and reputation on a tag need that sign-in. Nothing shown on a tag is sent anywhere.
+6. Turn the reader off to stop capture and unload OCR. The control panel remains available.
+
+**Debug uploads are separate.** If you use **Add debug notes**, the optional Game.log upload can include notes and screenshot crops showing names and chat. You can preview each crop and remove any you do not want to send.
 
 The reader is experimental. 3D world nameplates, motion blur, and tiny HUD text will be missed or misread. Prefer the search box when you need a reliable brief.
 
@@ -166,7 +185,7 @@ Scanning slows down on its own when the captured window is not in front or the p
 
 ## NAVCOM-ID
 
-Options → Account → Sign in with NAVCOM-ID. The popup opens **navcom.ai** (NAVCOM-ID), not SENTRY-Web. On Windows, Discord authorization stays in that Overlay window (web Discord). On Linux, Overlay opens Discord authorize in your system browser and shows “Continue in your browser…” in the popup (OAuth returns via `sentry-overlay://`). Overlay blocks the Discord app handoff so the popup can finish in seconds instead of waiting on Discord’s open-app interstitial. After you approve SENTRY, Overlay keeps you signed in across restarts until you sign out. Briefs, search rows, and name-reader tags can then show your private reputation and note counts. Public SENTRY data does not require sign-in.
+Options → Account & Updates → Sign in with NAVCOM-ID. The popup opens NAVCOM-ID. On Windows, Discord authorization stays in that Overlay window (web Discord). On Linux, Overlay opens Discord authorize in your system browser and shows “Continue in your browser…” in the popup (OAuth returns via `sentry-overlay://`). Overlay blocks the Discord app handoff so the popup can finish in seconds instead of waiting on Discord’s open-app interstitial. After you approve SENTRY, Overlay keeps you signed in across restarts until you sign out. Briefs, search rows, and name-reader tags can then show your private reputation and note counts. Public SENTRY data does not require sign-in.
 
 ## Signing out
 
@@ -174,19 +193,18 @@ Sign out from Options → Account. Signing out clears the name tags from the in-
 
 ## Game.log
 
-Settings can **Upload Game.log** (signed in). Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
+**Options → Reader & inputs** includes **Upload Game.log** (signed in). Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
 
 ## Updates
 
 - The overlay checks for a new build on startup and every 15 minutes, on the **Update channel** you chose (see above).
-- Settings → **Check for updates** runs a check immediately. If you are current, the note in Settings clears on its own.
+- Options → Account & Updates → **Check for updates** runs a check immediately. If you are current, the note in Settings clears on its own.
 - A green banner appears **only** when a newer version is published. **Install and restart** applies it after verifying the SHA-256 from the SENTRY site (Windows zip and Linux AppImage). Debian/RPM/AUR installs show the package-manager command instead; tarball installs show a download link.
 - 0.1.0 does not contain the updater — install 0.1.1 from the Overlay page once.
 
 ## Close / unload
 
-- Close (×) stops the reader if it was running, then exits.
-- Minimize hides the control panel; the HUD (if the reader is on) stays up until you turn the reader off or quit.
+Closing or minimizing the main control panel hides it to the tray. Use the tray menu to restore it or quit. Turn off the name reader to stop capture. Turn off the HUD separately to hide the in-game display.
 
 ## Party members and the shard name map (0.1.112)
 
@@ -271,13 +289,9 @@ logs, each off by default with a count and a Delete button (with a confirm step)
 Held items (legal hold) are kept and shown as held. Turning a debug option off also
 clears that type from the local upload queue.
 
-**Who is responsible for your data.** SENTRY Overlay is part of NAVCOM / SENTRY, operated by the NAVCOM team. For privacy questions or requests about your data, contact **privacy@navcom.ai**.
+**Who is responsible for your data.** SENTRY Overlay is part of NAVCOM / SENTRY, operated by the NAVCOM team. For privacy questions or requests about your data, use the privacy contact on the NAVCOM site.
 
-**Opt-in defaults.** The name reader is off by default, and the optional local Star Citizen telemetry reader is off by default. Nothing is read by either one until you turn it on.
-
-**Game telemetry in the 0.1.139 source.** Open **Options → Game telemetry** to check the detected Star Citizen folder and port or select a channel manually. The reader is optional. Survival and ship warning preferences save even while it is off. See [Game telemetry and local warnings](GAME-TELEMETRY.md) for setup, status meanings and checks for issues #5 and #6.
-
-**Local Star Citizen telemetry (0.1.138).** Options > Game telemetry can turn on a read-only reader for Star Citizen's local telemetry stream. It is off by default. When you turn it on, it reads that stream only on your own computer (local-only), and only if you have switched the telemetry service on in Star Citizen yourself. It only reads and decodes the stream; it never triggers game actions. What it reads is used only to show your ship and local warnings on your own screen. It is never shared, uploaded, or streamed to any server, computer, or other player.
+**Opt-in defaults.** The name reader and Game telemetry are off by default. A manual telemetry folder check does not start the live reader. See [Game telemetry](GAME-TELEMETRY.md).
 
 ## Lookup cache and archived Game.logs (0.1.125)
 

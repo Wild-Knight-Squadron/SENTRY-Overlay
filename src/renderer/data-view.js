@@ -46,7 +46,7 @@ const LOCAL_INPUTS = [
   { id: "global_chat", parent: "reader", label: "Global chat", tip: "Players who post in Global chat.\nData: RSI handle and time of message. Not the message.\nComes from: Name reader (chat region on screen).\nLookups always run, so profiles stay up to date.\nValve off = hidden from Players list only." },
   { id: "hud", parent: "reader", label: "HUD / scan names", tip: "Names the name reader picks up from HUD / scan text and from party, org and friend chat tags in the chat region.\nData: RSI handle.\nValve off = not added to your lists (the reader keeps running for Global chat)." },
   { id: "nearby_ships", label: "Nearby ships", tip: "Ships seen near you (Game.log ATC / area intel).\nValve off = not added to your Ships list." },
-  // 0.1.138 (ticket 1170): the Kill feed option is removed (it never worked).
+  // 0.1.138: the Kill feed option is removed (it never worked).
   // Kills/deaths are still parsed and tagged; stored localSourceValves.kill_feed is ignored.
 ];
 
@@ -128,7 +128,7 @@ function mergeSharers(sources, history) {
     const k = String(h.handle || "").toLowerCase();
     if (!k) continue;
     if (map.has(k)) { const cur = map.get(k); cur.online = cur.online || Boolean(h.online); cur.history = h; continue; }
-    // 0.1.138 (ticket 1172): carry the history row's share routes (share_history
+    // 0.1.138: carry the history row's share routes (share_history
     // shape: via = [{entity_type, to, active}]) onto the merged row as a route
     // list, so grouping can place a history-only sharer under the org(s) that
     // granted the share. Inactive org routes are kept for history-only display:
@@ -255,7 +255,7 @@ function localInputRow(id, settings, status, now) {
     const on = s.hidePartyContacts !== true;
     return { ...base, on, state: on ? (s.gameLogEnabled ? "ok" : "warn") : "off", reason: on ? (s.gameLogEnabled ? "Party members shown" : "Waiting on Game.log") : "Party members hidden", fix: on && !s.gameLogEnabled ? "go-gamelog" : "" };
   }
-  // 0.1.138 (ticket 1170): the Kill feed valve is retired; a stale stored value must
+  // 0.1.138: the Kill feed valve is retired; a stale stored value must
   // never hide anything. localValveOn in main.js drops the key on load/save; this is
   // the renderer-side guard for the same key.
   if (id === "kill_feed") return { ...base, on: true, state: "ok", reason: "Feeding your lists", fix: "" };
@@ -1000,7 +1000,7 @@ async function onValve(id, el) {
 }
 
 function membersOf(sid) {
-  // 0.1.138 (ticket 1172): only sharers whose share grant reaches you through this org.
+  // 0.1.138: only sharers whose share grant reaches you through this org.
   return (state.presence.sources || []).filter((src) => SR.grantOrgsOf(src).includes(sid));
 }
 
@@ -1109,7 +1109,7 @@ function popHtml(id) {
     }
     if (sec === "path") out.push(`<div class="hint">Using: <code>${esc((state.status && state.status.gamelog && state.status.gamelog.path) || s.gameLogPath || "auto-detect")}</code></div>`);
     if (sec === "find") out.push('<div class="df-pop-row"><button type="button" data-fix="find-gamelog" data-row="gamelog">Find my Game.log</button><button type="button" data-fix="browse" data-row="gamelog">Browse…</button></div>');
-    if (sec === "capture") out.push('<div class="df-pop-row"><button type="button" data-open-options="inputs">Capture source and chat region…</button></div>');
+    if (sec === "capture") out.push('<div class="df-pop-row"><button type="button" data-open-options="inputs">Open Reader &amp; inputs…</button></div>');
     if (sec === "note-lookups") out.push('<div class="hint">Global chat players are always looked up, so profiles stay current. This only hides them from your list.</div>');
     if (sec === "party-only") out.push(sw("pref:partyOnlyContacts", s.partyOnlyContacts === true, "Show only party members in the Players list"));
     if (sec === "filters") {
@@ -1394,7 +1394,7 @@ function applyFixturePresence() {
     }],
   };
   state.orgInfo.SYNTHNITE = { name: "SYNTHNITE", avatar: FIXTURE_AVATAR_DATA_URL };
-  // 0.1.138 (ticket 1172): the fixture sharer grants through the org route below;
+  // 0.1.138: the fixture sharer grants through the org route below;
   // grouping reads the grant, never the sender's public orgs.
 }
 
@@ -1410,7 +1410,7 @@ async function refreshPresence() {
   render();
 }
 
-/** 0.1.138 (ticket 1172): org name/avatar for the org headers that the share
+/** 0.1.138: org name/avatar for the org headers that the share
  * grants actually show. Only orgs on displayed rows are looked up (name and
  * avatar only; the sender's public orgs are never consulted). */
 let orgInfoBusy = false;
