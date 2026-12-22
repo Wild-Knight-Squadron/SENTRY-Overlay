@@ -1385,9 +1385,9 @@ async function applyRemoteSettings(next) {
   applyMyShipState(next);
   // TEL-138-06 (): the warning pop-ups follow the telemetry switch too
   // (the settings payload carries the warning snapshot; null while off).
-  if (next.gameTelemetryWarnings !== undefined) {
-    state.lastWarningsPayload = next;
-    applyGameTelemetryWarnings(next);
+  if (next.gameTelemetryWarningState !== undefined) {
+    state.lastWarningsPayload = { gameTelemetryWarnings: next.gameTelemetryWarningState };
+    applyGameTelemetryWarnings(state.lastWarningsPayload);
   }
   if (
     Boolean(next.scannerEnabled) !== scannerWas

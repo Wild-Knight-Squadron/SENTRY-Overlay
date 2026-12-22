@@ -25,7 +25,7 @@
  *
  * Events:
  * "frame" (Buffer) one raw telemetry frame
- * "state" (string) off | connecting | waiting-for-spawn | receiving | error
+ * "state" (string) off | connecting | waiting-for-spawn | receiving | error | authentication-required
  */
 
 const { EventEmitter } = require("events");
@@ -57,6 +57,7 @@ const STATES = Object.freeze({
   WAITING_FOR_SPAWN: "waiting-for-spawn",
   RECEIVING: "receiving",
   ERROR: "error",
+  AUTH_REQUIRED: "authentication-required",
 });
 
 function assertLoopbackHost(host) {
@@ -125,7 +126,6 @@ class ScTelemetryReader extends EventEmitter {
     this._channel = null;
     this._timer = null;
     this._attempts = 0;
-    this._spawnedSeen = false;
     this._disposed = false;
   }
 
@@ -145,7 +145,6 @@ class ScTelemetryReader extends EventEmitter {
     if (this._running) return;
     this._running = true;
     this._attempts = 0;
-    this._spawnedSeen = false;
     this._connect();
   }
 
@@ -213,11 +212,20 @@ class ScTelemetryReader extends EventEmitter {
     }, delay);
   }
 
-  _connect() {
+  // A passphrase is accepted only for a challenged call and used once.
+  // Reconnects start anonymously, even after a successful session.
+  authenticate(passphrase) {
+    if (!this._running || this._state !== STATES.AUTH_REQUIRED ||
+        typeof passphrase !== "string" || !/^[ -~]{1,128}$/.test(passphrase)) return false;
+    this._connect(passphrase);
+    return true;
+  }
+
+  _connect(passphrase) {
     if (!this._running) return;
     this._clearTimer();
     this._teardownCall();
-    this._setState(this._spawnedSeen ? STATES.WAITING_FOR_SPAWN : STATES.CONNECTING);
+    this._setState(STATES.CONNECTING);
 
     let g;
     try {
@@ -230,7 +238,7 @@ class ScTelemetryReader extends EventEmitter {
     const address = `${this._host}:${this._port}`;
     let client;
     try {
-      client = new g.Client(address, g.credentials.createInsecure());
+      client = new g.Client(address, g.credentials.createInsecure(), { "grpc.enable_http_proxy": 0, "grpc.enable_retries": 0 });
     } catch (_err) {
       this._scheduleRetry();
       return;
@@ -239,12 +247,14 @@ class ScTelemetryReader extends EventEmitter {
 
     let stream;
     try {
+      const metadata = new g.Metadata();
+      if (passphrase) metadata.set("authorization", "Bearer " + passphrase);
       stream = client.makeServerStreamRequest(
         TELEMETRY_METHOD,
         serializeIdentity,
         deserializeIdentity,
         Buffer.alloc(0),
-        new g.Metadata(),
+        metadata,
         {}
       );
     } catch (_err) {
@@ -253,20 +263,24 @@ class ScTelemetryReader extends EventEmitter {
     }
     this._call = stream;
 
+    stream.on("metadata", () => {
+      if (this._call === stream && this._state === STATES.CONNECTING) this._setState(STATES.WAITING_FOR_SPAWN);
+    });
     stream.on("data", (frame) => {
-      if (!Buffer.isBuffer(frame)) return;
-      // Frames only arrive after the player spawns; seeing one means the
-      // spawn happened.
-      this._spawnedSeen = true;
+      if (this._call !== stream || !Buffer.isBuffer(frame)) return;
       this._setState(STATES.RECEIVING);
       this.emit("frame", frame);
     });
 
-    stream.on("error", (_err) => {
+    stream.on("error", (err) => {
       // Connection-level errors (game not up yet, game exited mid-stream).
       // The stream ends after this; retry with backoff.
       if (this._call !== stream) return;
       this._teardownCall();
+      if (err && err.code === g.status.UNAUTHENTICATED) {
+        this._setState(STATES.AUTH_REQUIRED);
+        return;
+      }
       this._scheduleRetry();
     });
 

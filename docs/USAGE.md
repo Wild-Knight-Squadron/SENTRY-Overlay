@@ -275,6 +275,8 @@ clears that type from the local upload queue.
 
 **Opt-in defaults.** The name reader is off by default, and the optional local Star Citizen telemetry reader is off by default. Nothing is read by either one until you turn it on.
 
+**Game telemetry in the 0.1.139 source.** Open **Options → Game telemetry** to check the detected Star Citizen folder and port or select a channel manually. The reader is optional. Survival and ship warning preferences save even while it is off. See [Game telemetry and local warnings](GAME-TELEMETRY.md) for setup, status meanings and checks for issues #5 and #6.
+
 **Local Star Citizen telemetry (0.1.138).** Options > Game telemetry can turn on a read-only reader for Star Citizen's local telemetry stream. It is off by default. When you turn it on, it reads that stream only on your own computer (local-only), and only if you have switched the telemetry service on in Star Citizen yourself. It only reads and decodes the stream; it never triggers game actions. What it reads is used only to show your ship and local warnings on your own screen. It is never shared, uploaded, or streamed to any server, computer, or other player.
 
 ## Lookup cache and archived Game.logs (0.1.125)

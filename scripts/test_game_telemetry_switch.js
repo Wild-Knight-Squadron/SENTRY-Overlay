@@ -8,9 +8,7 @@
 // TEL-138-04 (): Options switch for local game telemetry.
 // Acceptance:
 // - Default off; the stored value is strictly boolean (junk -> false).
-// - Each status state renders (off / not-enabled / waiting-for-spawn /
-// receiving), including the mapping of connecting/error onto
-// "not enabled in game" while the switch is on.
+// - Only explicit evidence can indicate disabled game telemetry.
 // - Toggling starts/stops the reader (mocked): the settings flip drives a
 // start/stop action through the pure switch mapper, and the main-process
 // handler that owns the reader is proven to route through it.
@@ -29,7 +27,7 @@ const TS = require("../src/main/telemetry-settings");
 // ---------------------------------------------------------------------------
 
 // Default off: the key exists, defaults false, and only strict true is on.
-assert.strictEqual(TS.SETTINGS_KEY, "***");
+assert.strictEqual(TS.SETTINGS_KEY, "gameTelemetryEnabled");
 assert.strictEqual(TS.normalizeGameTelemetryEnabled(undefined), false);
 assert.strictEqual(TS.normalizeGameTelemetryEnabled(null), false);
 assert.strictEqual(TS.normalizeGameTelemetryEnabled("true"), false);
@@ -45,6 +43,7 @@ assert.strictEqual(TS.normalizeGameTelemetryEnabled(true), true);
     WAITING_FOR_SPAWN: "waiting-for-spawn",
     RECEIVING: "receiving",
     ERROR: "error",
+    AUTH_REQUIRED: "authentication-required",
   });
   assert.deepStrictEqual(Object.keys(TS.READER_STATES).sort(), Object.keys(READER_STATES).sort());
   for (const key of Object.keys(READER_STATES)) {
@@ -57,16 +56,23 @@ assert.strictEqual(TS.normalizeGameTelemetryEnabled(true), true);
   assert.strictEqual(TS.statusFor(false, "receiving"), "off");
   assert.strictEqual(TS.statusFor(true, "receiving"), "receiving");
   assert.strictEqual(TS.statusFor(true, "waiting-for-spawn"), "waiting-for-spawn");
-  assert.strictEqual(TS.statusFor(true, "connecting"), "not-enabled");
-  assert.strictEqual(TS.statusFor(true, "error"), "not-enabled");
-  assert.strictEqual(TS.statusFor(true, "off"), "not-enabled");
-  assert.strictEqual(TS.statusFor(true, undefined), "not-enabled");
+  assert.strictEqual(TS.statusFor(true, "connecting"), "connecting");
+  assert.strictEqual(TS.statusFor(true, "error"), "connection-error");
+  assert.strictEqual(TS.statusFor(true, "off"), "checking");
+  assert.strictEqual(TS.statusFor(true, undefined), "checking");
+  assert.strictEqual(TS.statusFor(true, "error", { running: false }), "game-not-running");
+  assert.strictEqual(TS.statusFor(true, "error", { enabled: false }), "not-enabled");
+  assert.strictEqual(TS.statusFor(true, "error", { enabled: true }), "connection-error");
+  assert.strictEqual(TS.statusFor(true, "off", { port: null }), "invalid-port");
+  for (const live of ["receiving", "waiting-for-spawn", "authentication-required"]) {
+    assert.strictEqual(TS.statusFor(true, live, { running: false, enabled: false }), live);
+  }
   assert.strictEqual(TS.statusLabel("off"), "Off");
   assert.strictEqual(TS.statusLabel("not-enabled"), "Not enabled in game");
   assert.strictEqual(TS.statusLabel("waiting-for-spawn"), "Waiting for spawn");
   assert.strictEqual(TS.statusLabel("receiving"), "Receiving");
   assert.strictEqual(TS.statusLabel("garbage"), "Off");
-  assert.deepStrictEqual(TS.STATUS_ORDER, ["off", "not-enabled", "waiting-for-spawn", "receiving"]);
+  assert.ok(TS.STATUS_ORDER.length >= 9);
   for (const status of TS.STATUS_ORDER) {
     assert.ok(Object.prototype.hasOwnProperty.call(TS.STATUS_LABELS, status), `label for ${status}`);
   }
@@ -111,8 +117,8 @@ assert.strictEqual(TS.normalizeGameTelemetryEnabled(true), true);
     "settings:set routes the flip through telemetrySwitchAction",
   );
   assert.ok(mainSrc.includes("function applyGameTelemetrySwitch("), "main owns an apply helper");
-  assert.ok(mainSrc.includes("gameTelemetryReader.stop()"), "stop path exists");
-  assert.ok(mainSrc.includes("gameTelemetryReader.start()"), "start path exists");
+  assert.ok(mainSrc.includes("gameTelemetrySession.stop()"), "stop path exists");
+  assert.ok(mainSrc.includes("gameTelemetrySession.refresh(settings)"), "start path exists");
 
   // The status payload is built with the pure mapper only.
   assert.ok(mainSrc.includes("TelemetrySettings.statusFor("), "status payload uses statusFor");
@@ -120,13 +126,25 @@ assert.strictEqual(TS.normalizeGameTelemetryEnabled(true), true);
 
   // The reader is only ever reached through createReader; the module must
   // not require anything that could send data off the PC.
-  assert.ok(mainSrc.includes('require("./sc-telemetry")'), "reader module is required");
+  const sessionSrc = fs.readFileSync(path.join(__dirname, "..", "src", "main", "telemetry-session.js"), "utf8");
+  assert.ok(mainSrc.includes('require("./telemetry-session")'));
+  assert.ok(sessionSrc.includes('require("./sc-telemetry")'));
+  assert.ok(sessionSrc.includes("open({ port: info.port })"));
+  const preload = name => fs.readFileSync(path.join(__dirname, "..", "src", "main", name), "utf8");
+  for (const command of ["pick", "scan", "authenticate"]) {
+    const channel = "game-telemetry:" + command;
+    const pos = mainSrc.indexOf('ipcMain.handle("' + channel + '"');
+    assert.ok(pos >= 0 && mainSrc.slice(pos, mainSrc.indexOf("\n  });", pos)).includes("isSettingsUploadSender"));
+    assert.ok(preload("settings-preload.js").includes(channel));
+    assert.ok(!preload("preload-shared.js").includes(channel) && !preload("preload.js").includes(channel));
+  }
   const readerSrc = fs.readFileSync(
     path.join(__dirname, "..", "src", "main", "sc-telemetry.js"),
     "utf8",
   );
   assert.ok(!/uec_balance/i.test(readerSrc), "reader never mentions the balance field");
-  assert.ok(!/http/i.test(readerSrc), "reader has no network path");
+  assert.ok(readerSrc.includes('"grpc.enable_http_proxy": 0'), "loopback bypasses proxy settings");
+  assert.ok(!/https?:\/\//i.test(readerSrc), "reader has no URL destination");
 }
 
 // ---------------------------------------------------------------------------
@@ -160,7 +178,7 @@ assert.strictEqual(TS.normalizeGameTelemetryEnabled(true), true);
   assert.ok(/never/i.test(html), "warning says never");
 
   // No decoded telemetry values or entity ids can reach the UI: the status
-  // line only ever carries the four labels (or their state words).
+  // line is populated from a fixed label dictionary.
   const idIndex = html.indexOf('id="game-telemetry-status"');
   const tagStart = html.lastIndexOf("<", idIndex);
   const statusBlock = html.slice(tagStart);

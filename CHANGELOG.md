@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 0.1.139
+
+- [#5](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/issues/5) adds Star Citizen folder selection and detection, read-only local telemetry configuration, connection status and one-use passphrase entry. The reader initializes the decoder on the first frame.
+- [#6](https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/issues/6) keeps warning switches and thresholds across rapid edits, settings changes and restarts. See [Game telemetry and local warnings](docs/GAME-TELEMETRY.md) for setup and verification.
+
 ## 0.1.138 — 2026-12-21
 
 - **Open source under GPL-3.0-only.** The Overlay source is licensed under the GNU General Public License v3.0 only (`LICENSE`), with the license named in `package.json`, license headers on source files, `docs/THIRD-PARTY-NOTICES.md` listing the third-party components and their licenses, and a `CONTRIBUTING.md` for contributors.
