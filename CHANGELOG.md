@@ -430,10 +430,6 @@
 
 ## 0.1.56 — 2026-08-28
 
-- Overlay Debug window adds Entities (tracked players/ships across overlay senders) and Parsepack (local rule hit counters) tabs.
-- Entities API lists occupancy-window contacts without applying the intel share graph. Parsepack snapshot is local-only.
-- Debug chip is shown only when signed in with org SID WILDKNIGHT on NAVCOM-ID (`/auth/me` orgs). Signed out hides it.
-- Debug Users, Events, and Entities lists honor the Contacts fall-off window.
 - Keep overlay on top can be turned off (on by default).
 
 
@@ -446,8 +442,7 @@
 - New ignore: CPU Particle Limit, Gateway Schedule Unretrievable, CreationRefusedEntity, DuplicatedItemPorts, StatObjLoad, XT_Fire, CObjectiveMarkerComponent::RemoveFromPlayerDataBank, BuildingBlocks, Subsumption Error.
 - Parse-context scratchpad of typed IDs (reject `4294967295`, `classCrc`, nil UUID). Vehicle TTL 90m, GEID session, inventory 20m. Delayed identify: VehicleEntityId then later `Class_12digit` emits ship + held facts (Hornet `900000000215`).
 - Intel-stream KINDS add inventory, session, loot, equipment, vehicles (location already present; HUD jurisdiction also emits `location`). **API must allow those kinds** — live schema on 2026-08-28 still omits them.
-- Contacts ingest inventory / session / vehicles / location. WKS-only Overlay Debug window (citizens memberships `organization_sid=WILDKNIGHT`): active users + god-view events.
-- Do not pack a zip until SENTRY-API lands matching parsepack + debug + intel-stream kind endpoints.
+- Contacts ingest inventory / session / vehicles / location.
 
 
 ## 0.1.53 — 2026-08-27
