@@ -47,13 +47,13 @@ The discovery code checks these files in the channel folder. It opens small regu
 | `user.cfg` (case insensitive) | `server.game.telemetry.enabled`, then `grpc.client.server.enabled`. Accepted flags include 1/0, true/false, yes/no and on/off. |
 | Same configuration file | Port precedence is `server.game.telemetry.port`, `grpc.client.server.port`, then a local `grpc.client.server.address` with a port. Underscore spellings such as `GRPC_CLIENT_SERVER_PORT` are also recognized in this file. |
 
-Missing or unrecognized enable flags mean **unknown**. The saved value is evidence about the selected installation. The game may override it at runtime. SENTRY uses the existing port 2942 if no port setting is present. A malformed or out-of-range explicit port or nonlocal legacy address without a higher-priority port stops the connection. Valid ports are decimal integers from 1 through 65535.
+Missing or unrecognized enable flags mean **unknown**. The saved value is evidence about the selected installation. The game may override it at runtime. SENTRY uses the game's default local telemetry port if no port setting is present. A malformed or out-of-range explicit port or nonlocal legacy address without a higher-priority port stops the connection. Valid ports are decimal integers from 1 through 65535.
 
-For example, a test installation with the following two lines and no profile override should show **Game setting on** and **Local port 3150**. This is a test fixture. No edits to a real installation are needed for normal setup.
+For example, a test installation with the following two lines and no profile override should show **Game setting on** and the custom local telemetry port from the file. This is a test fixture. No edits to a real installation are needed for normal setup.
 
 ```ini
 server.game.telemetry.enabled = 1
-grpc.client.server.port = 3150
+grpc.client.server.port = <custom local telemetry port>
 ```
 
 ### Status and troubleshooting
@@ -75,7 +75,7 @@ A live response, including an authentication challenge, takes priority over a st
 
 ### Privacy and authentication
 
-The reader uses only `127.0.0.1` with the selected numeric port, disables gRPC proxy routing and calls only `GameTelemetryService/TelemetryStream`. It never invokes in-game actions. The local connection uses the game's unencrypted loopback service. Only enter a passphrase when you recognize the installation and port.
+The reader connects only to this computer's local telemetry port, disables gRPC proxy routing and calls only `GameTelemetryService/TelemetryStream`. It never invokes in-game actions. The local connection uses the game's unencrypted loopback service. Only enter a passphrase when you recognize the installation and port.
 
 SENTRY ignores passphrase settings in the game files. Only the packaged Settings view can submit a passphrase, and only for the current authentication challenge. The input clears on submission. The reader uses the value once as gRPC authorization metadata. It never writes it to settings, broadcasts it to windows or retries with a previous value. Rejected authentication pauses retries until another attempt or refresh. Raw frames and game configuration stay local. The ship panel and warning pop-ups receive local display data. The separate SENTRY data-sharing switches do not upload this stream.
 
