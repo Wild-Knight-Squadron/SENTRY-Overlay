@@ -55,12 +55,15 @@ assert.ok(ALLOWED_HOSTS.includes(WEBSITE_HOST));
 assert.ok(ALLOWED_HOSTS.includes("api.github.com"));
 assert.ok(ALLOWED_HOSTS.includes("github.com"));
 assert.ok(ALLOWED_HOSTS.includes("objects.githubusercontent.com"));
-assert.strictEqual(ALLOWED_HOSTS.length, 4);
+// The GitHub release asset redirect target must be allowlisted.
+assert.ok(ALLOWED_HOSTS.includes("release-assets.githubusercontent.com"));
+assert.strictEqual(ALLOWED_HOSTS.length, 5);
 
 assert.ok(allowedUrl("https://sentry.wildknightsquadron.com/downloads/overlay-latest.json"));
 assert.ok(allowedUrl("https://api.github.com/repos/foo/bar/releases"));
 assert.ok(allowedUrl("https://github.com/org/repo/releases/download/v1/app.tar.gz"));
 assert.ok(allowedUrl("https://objects.githubusercontent.com/release-asset/app.tar.gz"));
+assert.ok(allowedUrl("https://release-assets.githubusercontent.com/release-asset/app.tar.gz"), "release asset redirect target allowed");
 
 assert.strictEqual(allowedUrl("https://evil.example/malicious"), false);
 assert.strictEqual(allowedUrl("https://github.com.evil.example/x"), false);
@@ -193,51 +196,25 @@ assert.strictEqual(evilPayload.url, undefined, "off-allowlist asset is not used"
 assert.strictEqual(evilPayload.mode, "download");
 
 /* ---- SHA256SUMS verification: refuse on mismatch or missing ---- */
+/* verifyAgainstSums/githubPayloadDigest now AWAIT the fetcher and
+ * return a Promise, so these calls collect Promises resolved in the async IIFE
+ * at the bottom of this file (sumsGateChecks). */
 
 const digest = "ab".repeat(32);
 const sumsText = `# comment\n${digest}  SENTRY-Overlay-0.1.136.AppImage\n0000000000000000000000000000000000000000000000000000000000000000  other.zip\n`;
 const sumsUrl = "https://github.com/o/r/releases/download/v/SHA256SUMS.txt";
 const assetUrl = "https://github.com/o/r/releases/download/v/SENTRY-Overlay-0.1.136.AppImage";
 
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "", sumsUrl, () => sumsText, ALLOWED_HOSTS),
-  digest,
-  "matching sums entry verifies",
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, digest, sumsUrl, () => sumsText, ALLOWED_HOSTS),
-  digest,
-  "inline digest is accepted",
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "cd".repeat(32), sumsUrl, () => sumsText, ALLOWED_HOSTS),
-  null,
-  "inline digest contradicting sums is refused",
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "", sumsUrl, () => sumsText, ALLOWED_HOSTS),
-  digest,
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "", "", () => sumsText, ALLOWED_HOSTS),
-  null,
-  "missing sums file refuses",
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "", "https://evil.example/SHA256SUMS.txt", () => sumsText, ALLOWED_HOSTS),
-  null,
-  "off-allowlist sums file refuses",
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "", sumsUrl, () => { throw new Error("unreachable"); }, ALLOWED_HOSTS),
-  null,
-  "fetch failure refuses",
-);
-assert.strictEqual(
-  verifyAgainstSums(assetUrl, "", sumsUrl, () => "notahash  SENTRY-Overlay-0.1.136.AppImage\n", ALLOWED_HOSTS),
-  null,
-  "malformed sums refuses",
-);
+const sumsGateChecks = [
+  [verifyAgainstSums(assetUrl, "", sumsUrl, () => sumsText, ALLOWED_HOSTS), digest, "matching sums entry verifies"],
+  [verifyAgainstSums(assetUrl, digest, sumsUrl, () => sumsText, ALLOWED_HOSTS), digest, "inline digest is accepted"],
+  [verifyAgainstSums(assetUrl, "cd".repeat(32), sumsUrl, () => sumsText, ALLOWED_HOSTS), null, "inline digest contradicting sums is refused"],
+  [verifyAgainstSums(assetUrl, "", sumsUrl, () => sumsText, ALLOWED_HOSTS), digest, "matching sums entry verifies (repeat)"],
+  [verifyAgainstSums(assetUrl, "", "", () => sumsText, ALLOWED_HOSTS), null, "missing sums file refuses"],
+  [verifyAgainstSums(assetUrl, "", "https://evil.example/SHA256SUMS.txt", () => sumsText, ALLOWED_HOSTS), null, "off-allowlist sums file refuses"],
+  [verifyAgainstSums(assetUrl, "", sumsUrl, () => { throw new Error("unreachable"); }, ALLOWED_HOSTS), null, "fetch failure refuses"],
+  [verifyAgainstSums(assetUrl, "", sumsUrl, () => "notahash  SENTRY-Overlay-0.1.136.AppImage\n", ALLOWED_HOSTS), null, "malformed sums refuses"],
+];
 assert.ok(isSha256(digest));
 assert.ok(!isSha256("abc"));
 
@@ -298,20 +275,16 @@ const dlPayload = {
   sha256: "",
   sha256sumsUrl: sumsUrl,
 };
-assert.strictEqual(
-  githubPayloadDigest(dlPayload, () => goodSums, ALLOWED_HOSTS),
-  verifiedDigest,
-  "download-mode asset with verified sums is offered",
-);
-// Missing sums file refuses a download-mode asset (old code only threw in apply mode).
-assert.strictEqual(githubPayloadDigest({ ...dlPayload, sha256sumsUrl: "" }, () => goodSums, ALLOWED_HOSTS), null, "missing sums refuses download mode");
-assert.strictEqual(githubPayloadDigest({ ...dlPayload, sha256sumsUrl: "" }, () => "", ALLOWED_HOSTS), null, "no sums url at all refuses");
-// Mismatched sums refuse.
-assert.strictEqual(githubPayloadDigest({ ...dlPayload, sha256: "ab".repeat(32) }, () => goodSums, ALLOWED_HOSTS), null, "contradicting sums refuse");
-// Valid inline digest with no sums file is accepted; with sums it must agree.
-assert.strictEqual(githubPayloadDigest({ version: "0.1.136", mode: "download", url: assetUrl, sha256: verifiedDigest, sha256sumsUrl: "" }, () => "", ALLOWED_HOSTS), verifiedDigest, "verified inline digest accepted");
-// Off-allowlist asset never passes the gate.
-assert.strictEqual(githubPayloadDigest({ version: "9", mode: "download", url: "https://evil.example/a.tar.gz", sha256: "", sha256sumsUrl: sumsUrl }, () => goodSums, ALLOWED_HOSTS), null, "off-host asset refused");
+// The gate now returns a Promise; collect the checks and resolve
+// them in the async IIFE at the bottom of this file.
+const digestGateChecks = [
+  [githubPayloadDigest(dlPayload, () => goodSums, ALLOWED_HOSTS), verifiedDigest, "download-mode asset with verified sums is offered"],
+  [githubPayloadDigest({ ...dlPayload, sha256sumsUrl: "" }, () => goodSums, ALLOWED_HOSTS), null, "missing sums refuses download mode"],
+  [githubPayloadDigest({ ...dlPayload, sha256sumsUrl: "" }, () => "", ALLOWED_HOSTS), null, "no sums url at all refuses"],
+  [githubPayloadDigest({ ...dlPayload, sha256: "ab".repeat(32) }, () => goodSums, ALLOWED_HOSTS), null, "contradicting sums refuse"],
+  [githubPayloadDigest({ version: "0.1.136", mode: "download", url: assetUrl, sha256: verifiedDigest, sha256sumsUrl: "" }, () => "", ALLOWED_HOSTS), verifiedDigest, "verified inline digest accepted"],
+  [githubPayloadDigest({ version: "9", mode: "download", url: "https://evil.example/a.tar.gz", sha256: "", sha256sumsUrl: sumsUrl }, () => goodSums, ALLOWED_HOSTS), null, "off-host asset refused"],
+];
 
 /* ---- Package-manager payload: needs an allowlisted SHA256SUMS ---- */
 
@@ -404,6 +377,15 @@ function makeUpdater(overrides) {
 }
 
 (async () => {
+  // Resolve the collected SHA256SUMS gate checks (the gate now
+  // awaits the fetcher and returns a Promise).
+  for (const [promise, expected, label] of sumsGateChecks) {
+    assert.strictEqual(await Promise.resolve(promise), expected, label);
+  }
+  for (const [promise, expected, label] of digestGateChecks) {
+    assert.strictEqual(await Promise.resolve(promise), expected, label);
+  }
+
   // (a) Accepted downgrade with an apply payload starts the verified
   // download and sets applySupported, with no auto-apply.
   {

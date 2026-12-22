@@ -23,6 +23,10 @@ const ALLOWED_HOSTS = Object.freeze([
   "api.github.com",
   "github.com",
   "objects.githubusercontent.com",
+  // GitHub release assets redirect here; without it the asset
+  // download (and the redirect-following sums fetch) failed with
+  // "redirect host not allowed".
+  "release-assets.githubusercontent.com",
 ]);
 const OVERLAY_PAGE = "https://sentry.wildknightsquadron.com/overlay.html";
 const WEBSITE_HOST = ALLOWED_HOST;
@@ -593,14 +597,17 @@ function githubPayloadDigest(payload, fetcher, hosts) {
   if (!payload || !payload.url || !allowedUrl(payload.url, hosts)) return null;
   const inline = String(payload.sha256 || "").toLowerCase();
   const sumsUrl = String(payload.sha256sumsUrl || "");
-  if (isSha256(inline)) {
-    if (!sumsUrl) return inline;
-    const verified = verifyAgainstSums(payload.url, inline, sumsUrl, fetcher, hosts);
-    if (!verified) return null;
-    return verified;
-  }
-  if (!sumsUrl) return null;
-  return verifyAgainstSums(payload.url, "", sumsUrl, fetcher, hosts);
+  // The production fetcher is async, so every branch is awaited.
+  return Promise.resolve().then(async () => {
+    if (isSha256(inline)) {
+      if (!sumsUrl) return inline;
+      const verified = await verifyAgainstSums(payload.url, inline, sumsUrl, fetcher, hosts);
+      if (!verified) return null;
+      return verified;
+    }
+    if (!sumsUrl) return null;
+    return verifyAgainstSums(payload.url, "", sumsUrl, fetcher, hosts);
+  });
 }
 
 /**
@@ -626,27 +633,32 @@ function githubPackageManagerVerified(payload, hosts) {
 function verifyAgainstSums(assetUrl, actualDigest, sumsUrl, fetcher, hosts) {
   if (!sumsUrl || typeof fetcher !== "function") return null;
   if (!allowedUrl(sumsUrl, hosts)) return null;
-  let sumsText;
-  try {
-    sumsText = fetcher(sumsUrl);
-  } catch {
+  // Await the fetcher so an async fetcher (the production
+  // fetchGithub) resolves before the sums text is parsed; a returned
+  // Promise must never be treated as sums text.
+  return Promise.resolve().then(async () => {
+    let sumsText;
+    try {
+      sumsText = await fetcher(sumsUrl);
+    } catch {
+      return null;
+    }
+    if (!sumsText) return null;
+    const base = String(assetUrl || "").split("/").pop();
+    for (const line of String(sumsText).split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const parts = trimmed.split(/\s+/);
+      if (parts.length < 2) continue;
+      const hash = String(parts[0] || "").toLowerCase();
+      const fname = String(parts[parts.length - 1] || "").replace(/^\*+/, "");
+      if (fname !== base || !isSha256(hash)) continue;
+      if (actualDigest && isSha256(actualDigest)
+        && String(actualDigest).toLowerCase() !== hash) return null;
+      return hash;
+    }
     return null;
-  }
-  if (!sumsText) return null;
-  const base = String(assetUrl || "").split("/").pop();
-  for (const line of String(sumsText).split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const parts = trimmed.split(/\s+/);
-    if (parts.length < 2) continue;
-    const hash = String(parts[0] || "").toLowerCase();
-    const fname = String(parts[parts.length - 1] || "").replace(/^\*+/, "");
-    if (fname !== base || !isSha256(hash)) continue;
-    if (actualDigest && isSha256(actualDigest)
-      && String(actualDigest).toLowerCase() !== hash) return null;
-    return hash;
-  }
-  return null;
+  });
 }
 
 /* ---- Release choices for the release picker () ---- */
