@@ -9,6 +9,9 @@ const { contextBridge, ipcRenderer } = require("electron");
 const { createSentryOverlayApi } = require("./preload-shared");
 
 contextBridge.exposeInMainWorld("sentryOverlay", createSentryOverlayApi(ipcRenderer, {
+  pickTelemetryFolder: () => ipcRenderer.invoke("game-telemetry:pick"),
+  scanTelemetry: () => ipcRenderer.invoke("game-telemetry:scan"),
+  authenticateTelemetry: (id, passphrase) => ipcRenderer.invoke("game-telemetry:authenticate", id, passphrase),
   beginGameLogUploadPreview: () => ipcRenderer.invoke("gamelog:begin-upload-preview"),
   uploadGameLog: (opts) => ipcRenderer.invoke("gamelog:upload", opts || {}),
 }));

@@ -59,6 +59,7 @@ Artifacts: `dist/sentry-overlay-0.1.138-linux-x64.AppImage`, `.deb`, `.rpm`, and
 | Document | What it covers |
 | --- | --- |
 | `docs/USAGE.md` | Installing and using the Overlay, Settings, update channels, name reader, Game telemetry, privacy |
+| [Game telemetry and warnings](docs/GAME-TELEMETRY.md) | Installation detection, local connection status, passphrase setup, warning preferences and verification for #5 and #6 |
 | `docs/EAC-AND-TOS.md` | How the Overlay stays outside the game process, Easy Anti-Cheat notes, local telemetry boundaries |
 | `docs/LINUX.md` | Linux packages, apt/rpm/AUR channels, Wayland notes |
 | `docs/ARCHITECTURE.md` | Developer and UI guide: process layout, windows, IPC bridge, UI entry points, tests, API and sign-in |

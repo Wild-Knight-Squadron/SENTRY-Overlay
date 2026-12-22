@@ -445,14 +445,7 @@ function applyForm() {
   if ($("game-log-path")) $("game-log-path").value = state.settings.gameLogPath || "";
   if ($("game-log-debug-forward")) $("game-log-debug-forward").checked = state.settings.gameLogDebugForward === true;
   if ($("game-telemetry-enabled")) $("game-telemetry-enabled").checked = state.settings.gameTelemetryEnabled === true;
-  if ($("game-telemetry-status")) {
-    const statusLabel = state.settings.gameTelemetryStatusLabel
-      || (state.settings.gameTelemetryStatus === "receiving" ? "Receiving"
-        : state.settings.gameTelemetryStatus === "waiting-for-spawn" ? "Waiting for spawn"
-          : state.settings.gameTelemetryStatus === "not-enabled" ? "Not enabled in game"
-            : "Off");
-    $("game-telemetry-status").textContent = statusLabel;
-  }
+  paintTelemetrySource();
   paintTelemetryWarnings();
   // 0.1.138 (ticket 1038): dev-only same-session diagnostic; block stays
   // hidden unless the dev setting is explicitly on (defaults off).
@@ -1310,6 +1303,87 @@ function paintDebugLogsDelete() {
   btn.disabled = !state.signedIn;
 }
 
+function paintTelemetrySource() {
+  const folder = $("telemetry-folder");
+  if (!folder) return;
+  const current = state.settings;
+  if (!folder.dataset.dirty) folder.value = current.gameTelemetryInstallPath || "";
+  $("game-telemetry-status").textContent = current.gameTelemetryStatusLabel || "Off";
+  const info = current.gameTelemetryDiscovery;
+  const details = $("telemetry-source");
+  if (info) {
+    const source = { manual: "Selected", game: "Running game", log: "Game.log", default: "No folder detected" };
+    const flag = info.enabled == null ? "unknown" : info.enabled ? "on" : "off";
+    const endpoint = info.port == null ? "Invalid port" : "Local port " + info.port + (info.customPort ? "" : " (default)");
+    details.textContent = [source[info.source], info.folder, info.unreadable ? "Cannot read folder" : "Game setting " + flag,
+      endpoint].filter(Boolean).join(" · ");
+  } else {
+    details.textContent = current.gameTelemetryEnabled ? "Checking the game and local configuration…" : "Use Refresh to check the folder without starting telemetry.";
+  }
+  const auth = $("telemetry-auth");
+  const challenge = String(current.gameTelemetryChallenge || "");
+  if (auth.dataset.challenge !== challenge) $("telemetry-secret").value = "";
+  auth.dataset.challenge = challenge;
+  auth.hidden = !challenge;
+}
+
+function bindTelemetrySource() {
+  const field = $("telemetry-folder");
+  const feedback = $("telemetry-feedback");
+  if (!field) return;
+  field.addEventListener("input", () => { field.dataset.dirty = "1"; });
+  async function scan() {
+    if (!native?.scanTelemetry) return;
+    feedback.textContent = "Checking…";
+    try {
+      const result = await native.scanTelemetry();
+      if (!result) throw new Error();
+      Object.assign(state.settings, result);
+      paintTelemetrySource();
+      feedback.textContent = "";
+    } catch { feedback.textContent = "Could not check the installation. Try Refresh."; }
+  }
+  async function save(value) {
+    const path = value.trim().replace(/^"(.+)"$/, "$1");
+    if (path && !(native?.platform === "win32" ? /^[a-z]:[\\/]/i.test(path) : /^\/(?!\/)/.test(path))) {
+      feedback.textContent = "Enter an absolute local folder or use Browse.";
+      return;
+    }
+    try {
+      const previous = state.settings.gameTelemetryInstallPath || "";
+      const next = await persist({ gameTelemetryInstallPath: path });
+      delete field.dataset.dirty;
+      paintTelemetrySource();
+      feedback.textContent = "";
+      if (!next.gameTelemetryEnabled || previous === next.gameTelemetryInstallPath) await scan();
+    } catch { feedback.textContent = "Could not save the folder. Try again."; }
+  }
+  $("telemetry-apply").addEventListener("click", () => save(field.value));
+  field.addEventListener("keydown", (e) => { if (e.key === "Enter") save(field.value); });
+  $("telemetry-auto").addEventListener("click", () => save(""));
+  $("telemetry-refresh").addEventListener("click", scan);
+  $("telemetry-browse").addEventListener("click", async () => {
+    const folder = await native?.pickTelemetryFolder?.();
+    if (folder) await save(folder);
+  });
+  async function connect() {
+    const input = $("telemetry-secret");
+    const token = input.value;
+    input.value = "";
+    feedback.textContent = "";
+    if (!/^[ -~]{1,128}$/.test(token)) {
+      feedback.textContent = "Enter the passphrase from Star Citizen.";
+      return;
+    }
+    try {
+      if (await native.authenticateTelemetry(state.settings.gameTelemetryChallenge, token)) return;
+    } catch { /* never echo credentials or exception details */ }
+    feedback.textContent = "Check the connection and enter the current passphrase again.";
+  }
+  $("telemetry-connect").addEventListener("click", connect);
+  $("telemetry-secret").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
+}
+
 // TEL-138-06 (): survival/ship warning switches and thresholds in the
 // Game telemetry panel. Each warning has an on/off switch and (for the
 // fraction/percent warnings) a threshold. The book is stored as
@@ -1340,6 +1414,17 @@ function paintTelemetryWarnings() {
   const helper = warningsHelper();
   if (!helper || !helper.WARNINGS) return;
   const book = warningBook();
+  // Keep the same controls while status broadcasts arrive. A focused
+  // threshold may contain a partially typed value.
+  if (list.childElementCount) {
+    for (const w of helper.WARNINGS) {
+      const checkbox = list.querySelector('[data-wt-enabled="' + w.id + '"]');
+      const field = list.querySelector('[data-wt-threshold="' + w.id + '"]');
+      if (checkbox) checkbox.checked = book[w.id].enabled;
+      if (field && field !== document.activeElement) field.value = String(book[w.id].threshold);
+    }
+    return;
+  }
   const rows = [];
   for (const w of helper.WARNINGS) {
     const entry = book[w.id] || { enabled: w.defaultEnabled, threshold: w.defaultThreshold };
@@ -1353,9 +1438,9 @@ function paintTelemetryWarnings() {
         <span>${escapeHtml(w.label)}</span>
       </label>
       ${hasThreshold ? `<label class="field wt-threshold">
-        <span>${w.kind === "percent" ? "Alert at or below (%)" : "Alert at or below (0-1)"}</span>
+        <span>${w.kind === "percent" ? "At or below (%)" : "At or below (0–1)"}</span>
         <input type="number" data-wt-threshold="${escapeHtml(w.id)}"
-          min="${w.kind === "percent" ? "0" : "0"}" max="${w.kind === "percent" ? "100" : "1"}"
+          min="0" max="${w.kind === "percent" ? "100" : "1"}"
           step="${w.kind === "percent" ? "1" : "0.05"}" value="${thresholdVal}">
       </label>` : ""}
     </div>`);
@@ -1374,23 +1459,23 @@ function bindTelemetryWarnings() {
     if (!enabledId && !thresholdId) return;
     const helper = warningsHelper();
     if (!helper || !helper.WARNINGS) return;
-    const book = {};
-    for (const w of helper.WARNINGS) {
-      const entry = warningBook()[w.id] || { enabled: w.defaultEnabled, threshold: w.defaultThreshold };
-      book[w.id] = { enabled: entry.enabled, threshold: entry.threshold };
-    }
+    const w = helper.WARNINGS.find((item) => item.id === (enabledId || thresholdId));
+    if (!w) return;
+    let edit;
     if (enabledId) {
-      if (book[enabledId]) book[enabledId].enabled = Boolean(target.checked);
-    } else if (thresholdId && book[thresholdId]) {
-      const w = helper.WARNINGS.find((item) => item.id === thresholdId);
-      let value = Number(target.value);
+      edit = { enabled: Boolean(target.checked) };
+    } else {
+      let value = target.value === "" ? w.defaultThreshold : Number(target.value);
       if (!Number.isFinite(value)) value = w.defaultThreshold;
       if (w.kind === "percent") value = Math.max(0, Math.min(100, Math.round(value)));
       else value = Math.max(0, Math.min(1, value));
-      book[thresholdId].threshold = value;
+      edit = { threshold: value };
       target.value = String(value);
     }
-    await persist({ gameTelemetryWarnings: book });
+    const book = warningBook();
+    Object.assign(book[w.id], edit);
+    state.settings.gameTelemetryWarnings = book;
+    await persist({ gameTelemetryWarnings: native ? { [w.id]: edit } : book });
   });
 }
 
@@ -1651,6 +1736,7 @@ function bindUi() {
   if ($("game-log-path")) $("game-log-path").addEventListener("change", (event) => persist({ gameLogPath: event.target.value }));
   if ($("game-log-debug-forward")) $("game-log-debug-forward").addEventListener("change", (event) => persist({ gameLogDebugForward: event.target.checked === true }));
   if ($("game-telemetry-enabled")) $("game-telemetry-enabled").addEventListener("change", (event) => persist({ gameTelemetryEnabled: event.target.checked }));
+  bindTelemetrySource();
   bindTelemetryWarnings();
   if ($("btn-delete-debug-logs")) $("btn-delete-debug-logs").addEventListener("click", onDeleteDebugLogs);
   bindDataPrivacy();

@@ -379,23 +379,46 @@
 
       <section id="panel-telemetry" class="settings-panel" data-panel="telemetry" hidden>
         <h2>Game telemetry</h2>
-        <p class="hint">Reads the game's own telemetry stream over local gRPC on the loopback interface (default port 2942). Off by default; the overlay never changes any game setting for you.</p>
         <label class="toggle">
           <input id="game-telemetry-enabled" type="checkbox">
-          <span>Game telemetry</span>
+          <span>Read local game telemetry</span>
         </label>
-        <p class="hint" id="game-telemetry-status">Off</p>
+        <strong id="game-telemetry-status" role="status">Off</strong>
+        <p class="hint" id="telemetry-source"></p>
+        <div id="telemetry-auth" hidden>
+          <label class="field">
+            <span>Game Telemetry Passphrase</span>
+            <input type="password" id="telemetry-secret" maxlength="128" autocomplete="off" spellcheck="false">
+          </label>
+          <button type="button" id="telemetry-connect">Connect</button>
+          <p class="hint">Use the passphrase shown in Star Citizen. SENTRY uses it once for this connection and never saves it.</p>
+        </div>
+        <label class="field">
+          <span>Star Citizen install folder</span>
+          <input type="text" id="telemetry-folder" placeholder="Automatic · running game or Game.log" spellcheck="false" autocomplete="off">
+        </label>
+        <div class="telemetry-actions">
+          <button type="button" id="telemetry-apply">Apply</button>
+          <button type="button" id="telemetry-browse" class="ghost">Browse…</button>
+          <button type="button" id="telemetry-auto" class="ghost">Auto-detect</button>
+          <button type="button" id="telemetry-refresh" class="ghost">Refresh</button>
+        </div>
+        <p id="telemetry-feedback" class="hint" role="status"></p>
+        <p class="hint">Choose the channel folder, such as LIVE or PTU. Auto-detect clears the override. Refresh checks the current selection. All reads stay on this PC.</p>
+        <details>
+          <summary>Game setup and connection help</summary>
+          <p>In Star Citizen, open Options → Comms, FOIP, VR &amp; Head Tracking. Set Game Telemetry to Yes and leave Local Services Access on Local Only. SENTRY never changes game files.</p>
+          <p>Only an explicit off setting produces “Not enabled in game”. For connection errors, check the selected channel and local port (default 2942). “Waiting for spawn” means the stream has opened. “Receiving” means frames are arriving.</p>
+          <p>For older builds without a telemetry switch</p>
+          <ul>
+            <li>On Windows, run <code>setx GRPC_CLIENT_SERVER_ENABLED true</code> once, then fully quit the RSI Launcher, including its tray icon, and restart it.</li>
+            <li>On Linux, add <code>GRPC_CLIENT_SERVER_ENABLED=true</code> under <code>HKCU\Environment</code> in the game's Wine prefix and restart the launcher.</li>
+            <li>Leave <code>GRPC_CLIENT_SERVER_EXTERNAL</code> unset. SENTRY only connects to the local loopback interface.</li>
+          </ul>
+        </details>
         <h3>Survival and ship warnings</h3>
-        <p class="hint">Local pop-ups in the main window and in the in-game HUD, built from your own telemetry. Each warning has its own switch and threshold; a warning fires once and only re-arms after the value recovers, and brief flicker never re-fires it. Nothing is sent anywhere: the warnings are computed on this PC from the local telemetry stream.</p>
+        <p class="hint">Changes save immediately, even with telemetry off. Alerts appear in the main window and HUD when telemetry is on.</p>
         <div id="telemetry-warnings-list"></div>
-        <h3>Enabling the game side</h3>
-        <p class="hint">The overlay only listens. The game telemetry service must be switched on in Star Citizen itself:</p>
-        <ul>
-          <li><strong>Windows:</strong> run <code>setx GRPC_CLIENT_SERVER_ENABLED true</code> once, then fully quit the RSI Launcher (including the system tray icon) and start it again so the game picks up the variable.</li>
-          <li><strong>Linux (Wine / LUG manager):</strong> add <code>GRPC_CLIENT_SERVER_ENABLED=true</code> under <code>HKCU\Environment</code> in the game's Wine prefix, then restart the launcher.</li>
-          <li><strong>Never set <code>GRPC_CLIENT_SERVER_EXTERNAL</code>.</strong> It exposes the unauthenticated game API to the whole network; the overlay only needs the loopback-only default.</li>
-        </ul>
-        <p class="hint">Status meanings: <strong>Off</strong> — switch disabled; <strong>Not enabled in game</strong> — game telemetry service not reachable, check the steps above; <strong>Waiting for spawn</strong> — connected, waiting for the game to report a session; <strong>Receiving</strong> — telemetry is flowing.</p>
         <div id="telemetry-session-check-block" hidden>
           <label class="toggle" title="Developer diagnostic: checks locally that the live telemetry stream and the Game.log being read come from the same game session. Nothing is uploaded, the session entity id is never logged or stored, and this does not identify anyone. Off by default.">
             <input id="telemetry-session-check" type="checkbox">

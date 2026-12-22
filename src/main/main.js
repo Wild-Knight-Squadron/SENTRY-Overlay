@@ -101,7 +101,8 @@ const ManualIntel = require("./manual-intel");
 const NarrativeMap = require("../renderer/narrative-map");
 // TEL-138-04 (): local game telemetry (Options switch, off by default).
 const TelemetrySettings = require("./telemetry-settings");
-const { createReader: createGameTelemetryReader } = require("./sc-telemetry");
+const TelemetryDiscovery = require("./telemetry-discovery");
+const { createSession: createGameTelemetrySession } = require("./telemetry-session");
 // TEL-138-05 (): local "My Ship" panel state (pure; frames in, state out).
 const { createDecoder: createGameTelemetryDecoder } = require("./sc-telemetry-wire");
 const { createTelemetryState } = require("./telemetry-state");
@@ -285,6 +286,7 @@ const DEFAULT_SETTINGS = {
   // TEL-138-04 (): local game telemetry reader. Off by default; strictly
   // boolean (any stored junk reads as off).
   gameTelemetryEnabled: false,
+  gameTelemetryInstallPath: "",
   // TEL-138-06 (): local warning pop-ups (on/off + threshold per
   // warning). normalizeWarnings fills any missing key with its default.
   gameTelemetryWarnings: null,
@@ -412,8 +414,11 @@ const resourceSampler = createResourceSampler({
 let telemetryQuitStarted = false;
 // TEL-138-04 (): local game telemetry reader. Created lazily when the
 // Options switch turns on; frames are never stored or sent anywhere.
-let gameTelemetryReader = null;
-let gameTelemetryReaderBound = false;
+const gameTelemetrySession = createGameTelemetrySession({
+  onFrame: onGameTelemetryFrame,
+  onReset: resetGameTelemetryState,
+  onChange: broadcastSettings,
+});
 // TEL-138-05 (): decode + state layer for the local My Ship panel.
 // Frames are decoded in the main process and only the exported state (no
 // balance, no raw ids) is broadcast to renderers.
@@ -471,7 +476,7 @@ function broadcastGameTelemetryWarnings(result) {
   const out = {
     gameTelemetryWarnings: {
       active: Array.isArray(payload.active) ? payload.active : [],
-      toasts: Array.isArray(payload.toasts) ? payload.toasts : [],
+      toasts: gameTelemetryWarningMonitor ? gameTelemetryWarningMonitor.activeToasts() : [],
       book: gameTelemetryWarningMonitor ? gameTelemetryWarningMonitor.getBook() : TelemetryWarnings.normalizeWarnings(null),
       enabled: settings.gameTelemetryEnabled === true,
     },
@@ -483,9 +488,10 @@ function broadcastGameTelemetryWarnings(result) {
 function onGameTelemetryFrame(frame) {
   if (settings.gameTelemetryEnabled !== true) return;
   try {
-    const decoded = gameTelemetryDecoder ? gameTelemetryDecoder.decode(frame) : null;
+    const state = ensureGameTelemetryState();
+    const decoded = gameTelemetryDecoder.decode(frame);
     if (!decoded) return;
-    const emitted = ensureGameTelemetryState().feed(decoded);
+    const emitted = state.feed(decoded);
     // TEL-138-06 (): the discrete events (downed/death/respawn) plus
     // the current state feed the local warning monitor on every frame.
     const st = gameTelemetryState ? gameTelemetryState.getState() : null;
@@ -493,7 +499,8 @@ function onGameTelemetryFrame(frame) {
   } catch { /* a bad frame never breaks the reader */ }
 }
 function resetGameTelemetryState() {
-  try { if (gameTelemetryState) gameTelemetryState.reset(); } catch { /* ignore */ }
+  gameTelemetryDecoder = null;
+  gameTelemetryState = null;
   try { broadcastMyShipState(); } catch { /* ignore */ }
   // TEL-138-06 (): telemetry off (or a restart) clears the warnings:
   // a fresh monitor and an empty broadcast so no stale pop-ups remain.
@@ -519,43 +526,25 @@ function broadcastMyShipState() {
   }
 }
 function applyGameTelemetrySwitch(action) {
-  if (action === "stop") {
-    if (gameTelemetryReader) {
-      try { gameTelemetryReader.stop(); } catch { /* best effort */ }
-    }
-    // TEL-138-05 (): telemetry off hides the panel: drop the state.
-    resetGameTelemetryState();
-    return;
-  }
-  if (action === "start") {
-    if (!gameTelemetryReader) {
-      try {
-        gameTelemetryReader = createGameTelemetryReader({});
-      } catch (err) {
-        try { overlayLogs.push("warn", "telemetry", `game telemetry reader unavailable: ${(err && err.message) || "load failed"}`); } catch { /* ignore */ }
-        gameTelemetryReader = null;
-        return;
-      }
-      if (!gameTelemetryReaderBound) {
-        gameTelemetryReaderBound = true;
-        try {
-          gameTelemetryReader.on("state", () => {
-            try { broadcastSettings(); } catch { /* ignore */ }
-          });
-          // TEL-138-05 (): decoded frames feed the My Ship state layer.
-          gameTelemetryReader.on("frame", (frame) => onGameTelemetryFrame(frame));
-        } catch { /* best effort */ }
-      }
-    }
-    try { gameTelemetryReader.start(); } catch { /* best effort */ }
-  }
+  gameTelemetrySession.stop();
+  if (action === "start") void gameTelemetrySession.refresh(settings);
 }
+
+function refreshGameTelemetryPath() {
+  applyGameTelemetrySwitch(settings.gameTelemetryEnabled ? "start" : "stop");
+}
+
 function gameTelemetryStatusPayload() {
-  const enabled = settings.gameTelemetryEnabled === true;
-  const state = gameTelemetryReader ? gameTelemetryReader.state() : TelemetrySettings.READER_STATES.OFF;
-  const status = TelemetrySettings.statusFor(enabled, state);
-  return { gameTelemetryStatus: status, gameTelemetryStatusLabel: TelemetrySettings.statusLabel(status) };
+  const { state, info, challenge } = gameTelemetrySession.snapshot();
+  const status = TelemetrySettings.statusFor(settings.gameTelemetryEnabled, state, info || {});
+  return {
+    gameTelemetryStatus: status,
+    gameTelemetryStatusLabel: TelemetrySettings.statusLabel(status),
+    gameTelemetryDiscovery: info,
+    gameTelemetryChallenge: challenge,
+  };
 }
+
 // 0.1.117: warn when sharing is on but no Game.log lines are read (SynthHoot case).
 const gameLogWatchdog = createGameLogWatchdog();
 // 0.1.119 Data view: local live status of every input/output (never sent).
@@ -1949,6 +1938,7 @@ function loadSettings() {
   settings.geidSelfMode = true; // 0.1.121: always on while sharing (was a switch)
   Object.assign(settings, Privacy.migrateSettings0119(parsed));
   settings.telemetryExtra = settings.telemetryExtra === true;
+  settings.gameTelemetryInstallPath = TelemetryDiscovery.localPath(settings.gameTelemetryInstallPath);
   settings.gameTelemetryEnabled = TelemetrySettings.normalizeGameTelemetryEnabled(settings.gameTelemetryEnabled);
   // TEL-138-06 (): the warning book normalizes over its defaults
   // (missing keys get defaults; junk falls back per warning).
@@ -4516,7 +4506,25 @@ function registerIpc() {
 
   // TEL-138-05 (): the My Ship panel pulls the current exported state.
   ipcMain.handle("game-telemetry:state:get", () => myShipPanelStatePayload());
-  // TEL-138-06 (): warning pop-ups pull the current snapshot.
+  // Folder access and one-use authentication belong to the packaged Settings view.
+  ipcMain.handle("game-telemetry:pick", async (event) => {
+    if (!SettingsSecurity.isSettingsUploadSender(event, settingsUploadContext())) return "";
+    const parent = BrowserWindow.fromWebContents(event.sender) || controlWindow;
+    const result = await dialog.showOpenDialog(parent || undefined, {
+      title: "Star Citizen channel folder (LIVE, PTU, …)",
+      properties: ["openDirectory"],
+    });
+    return result.canceled ? "" : TelemetryDiscovery.localPath(result.filePaths[0]);
+  });
+  ipcMain.handle("game-telemetry:scan", async (event) => {
+    if (!SettingsSecurity.isSettingsUploadSender(event, settingsUploadContext())) return null;
+    await gameTelemetrySession.refresh(settings, true);
+    return gameTelemetryStatusPayload();
+  });
+  ipcMain.handle("game-telemetry:authenticate", (event, id, passphrase) => {
+    if (!SettingsSecurity.isSettingsUploadSender(event, settingsUploadContext())) return false;
+    return settings.gameTelemetryEnabled === true && gameTelemetrySession.authenticate(id, passphrase);
+  });
   ipcMain.handle("game-telemetry:warnings:get", () => gameTelemetryWarningsPayload());
 
   ipcMain.handle("api:request", (_event, spec) => overlayApiRequest(spec));
@@ -4676,11 +4684,17 @@ function registerIpc() {
     if (Object.prototype.hasOwnProperty.call(patch, "healthTelemetry")) next.healthTelemetryChosen = true;
     next.telemetryExtra = next.telemetryExtra === true;
     next.gameTelemetryEnabled = TelemetrySettings.normalizeGameTelemetryEnabled(next.gameTelemetryEnabled);
-    // TEL-138-06 (): the warning book is only written through this
-    // channel; normalize it so a partial or junk patch cannot corrupt it.
-    next.gameTelemetryWarnings = TelemetryWarnings.normalizeWarnings(
-      next.gameTelemetryWarnings != null ? next.gameTelemetryWarnings : settings.gameTelemetryWarnings,
-    );
+    next.gameTelemetryInstallPath = TelemetryDiscovery.localPath(next.gameTelemetryInstallPath);
+    const telemetryPathChanged = next.gameTelemetryInstallPath !== settings.gameTelemetryInstallPath ||
+      (!next.gameTelemetryInstallPath && next.gameLogPath !== settings.gameLogPath);
+    // Runtime snapshots may never be written back through the generic settings API.
+    delete next.gameTelemetryWarningState;
+    delete next.gameTelemetryDiscovery;
+    delete next.gameTelemetryStatus;
+    delete next.gameTelemetryStatusLabel;
+    delete next.gameTelemetryChallenge;
+    delete next.gameTelemetryPassphrase;
+    next.gameTelemetryWarnings = TelemetryWarnings.patchWarnings(settings.gameTelemetryWarnings, patch.gameTelemetryWarnings);
     const warningsBookChanged = JSON.stringify(next.gameTelemetryWarnings) !== JSON.stringify(settings.gameTelemetryWarnings);
     if (warningsBookChanged && gameTelemetryWarningMonitor) {
       try { gameTelemetryWarningMonitor.setBook(next.gameTelemetryWarnings); } catch { /* ignore */ }
@@ -4759,6 +4773,7 @@ function registerIpc() {
     if (streamChanged) applyIntelStreamLoop();
     if (hotkeyChanged) registerOverlayHotkeys();
     if (telemetryAction) applyGameTelemetrySwitch(telemetryAction);
+    else if (telemetryPathChanged) refreshGameTelemetryPath();
     if (hudEnabledChanged) applyGameHudEnabled();
     // 0.1.138 (OPT-138-06): the shared overlay-settings view mirrors
     // hudEnabled / hudFeedTtlMs, so any settings patch wakes the listeners.
@@ -5475,6 +5490,7 @@ function registerIpc() {
     });
     if (result.canceled || !result.filePaths || !result.filePaths[0]) return "";
     settings.gameLogPath = result.filePaths[0];
+    if (!settings.gameTelemetryInstallPath) refreshGameTelemetryPath();
     saveSettings();
     if (settings.gameLogEnabled) applyGameLogTail();
     broadcastSettings();
@@ -5507,6 +5523,7 @@ function registerIpc() {
         return { error: (snap && snap.error) || "Game.log not found. Browse to LIVE\\Game.log first." };
       }
       settings.gameLogPath = picked.filePaths[0];
+      if (!settings.gameTelemetryInstallPath) refreshGameTelemetryPath();
       saveSettings();
       broadcastSettings();
       snap = gameLogTailer.snapshot(settings.gameLogPath);
@@ -6783,10 +6800,7 @@ app.on("will-quit", () => {
   try { globalShortcut.unregisterAll(); } catch { /* ignore */ }
   try { osHotkey.unregister(); } catch { /* ignore */ }
   // TEL-138-04 (): close the game telemetry reader cleanly.
-  if (gameTelemetryReader) {
-    try { gameTelemetryReader.stop(); } catch { /* ignore */ }
-    try { gameTelemetryReader.dispose(); } catch { /* ignore */ }
-  }
+  gameTelemetrySession.stop();
   // 0.1.138 (ticket 1071): close the portal session so the desktop stops
   // delivering the combo to us (fire-and-forget; the desktop also cleans up
   // when the app exits).

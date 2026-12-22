@@ -100,6 +100,21 @@ function normalizeWarnings(raw) {
   return book;
 }
 
+// Merge only the fields touched by this edit. A second window or a quick
+// click can submit an edit before it sees the previous settings broadcast.
+function patchWarnings(current, patch) {
+  const book = normalizeWarnings(current);
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return book;
+  for (const w of WARNINGS) {
+    const edit = patch[w.id];
+    if (!edit || typeof edit !== "object") continue;
+    const entry = book[w.id];
+    if (typeof edit.enabled === "boolean") entry.enabled = edit.enabled;
+    if (Object.prototype.hasOwnProperty.call(edit, "threshold")) entry.threshold = clampThreshold(w, edit.threshold);
+  }
+  return book;
+}
+
 // ---------------------------------------------------------------------------
 // Condition evaluation (pure; one exported-state snapshot)
 // ---------------------------------------------------------------------------
@@ -341,6 +356,11 @@ function createWarningMonitor(options = {}) {
 
   function setBook(next) {
     book = normalizeWarnings(next);
+    for (const w of WARNINGS) {
+      if (!book[w.id].enabled) {
+        Object.assign(runtime[w.id], { condSince: null, fired: false, armed: false, lastToastAt: null, wasEnabled: false });
+      }
+    }
   }
 
   function getBook() {
@@ -373,6 +393,7 @@ module.exports = {
   WARNING_IDS,
   defaultWarnings,
   normalizeWarnings,
+  patchWarnings,
   createWarningMonitor,
   DEFAULT_MIN_ACTIVE_MS,
   DEFAULT_TTL_MS,

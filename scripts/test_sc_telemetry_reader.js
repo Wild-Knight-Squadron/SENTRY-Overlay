@@ -101,6 +101,11 @@ class MockGameServer {
           },
         };
         this.streams.push(entry);
+        if (this.challenge && stream.metadata.get("authorization")[0] !== "Bearer fixture value") {
+          stream.emit("error", { code: grpc.status.UNAUTHENTICATED, details: "passphrase required" });
+        } else {
+          stream.sendMetadata(new grpc.Metadata());
+        }
       },
     });
   }
@@ -309,7 +314,7 @@ assert.ok(TELEMETRY_METHOD.includes("TelemetryStream"));
 
   mockReader.start();
   await waitFor(() => stateSeq.includes(STATES.CONNECTING), 5000, "connecting state");
-  assert.strictEqual(mockReader.state(), STATES.CONNECTING);
+  await waitFor(() => mockReader.state() === STATES.WAITING_FOR_SPAWN, 5000, "metadata before frames");
 
   // Frames arrive (the player spawned): receiving. Wait until the server
   // registered the call before writing, or the writes race the handler.
@@ -354,6 +359,31 @@ assert.ok(TELEMETRY_METHOD.includes("TelemetryStream"));
   mockReader.dispose();
 
   await mock2.shutdown();
+
+  const auth = new MockGameServer();
+  auth.challenge = true;
+  const secured = createReader({ port: await auth.listen(), backoffBaseMs: 50 });
+  try {
+    assert.strictEqual(secured.authenticate("fixture value"), false, "no unsolicited credentials");
+    secured.start();
+    await waitFor(() => secured.state() === STATES.AUTH_REQUIRED, 5000, "challenge");
+    assert.strictEqual(secured._timer, null, "no scheduled retry after rejection");
+    assert.strictEqual(secured.authenticate("invalid\nvalue"), false);
+    assert.strictEqual(secured.authenticate("wrong"), true);
+    await waitFor(() => secured.state() === STATES.AUTH_REQUIRED, 5000, "rejected passphrase");
+    assert.strictEqual(secured.authenticate("fixture value"), true);
+    await waitFor(() => secured.state() === STATES.WAITING_FOR_SPAWN, 5000, "accepted passphrase");
+    const accepted = auth.streams.at(-1);
+    accepted.write(FIXTURE_FRAMES[0]);
+    await waitFor(() => secured.state() === STATES.RECEIVING, 5000, "authenticated frames");
+    accepted.end();
+    await waitFor(() => secured.state() === STATES.AUTH_REQUIRED, 5000, "fresh challenge after reconnect");
+    assert.deepStrictEqual(auth.streams.at(-1).call.metadata.get("authorization"), []);
+    assert.strictEqual(auth.streams.length, 4);
+  } finally {
+    secured.dispose();
+    await auth.shutdown();
+  }
 
   console.log("ok");
   console.log("# done test_sc_telemetry_reader.js");
