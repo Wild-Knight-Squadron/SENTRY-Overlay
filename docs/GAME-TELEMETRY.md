@@ -29,23 +29,17 @@ The reader now chooses the first available source in this order.
 | Priority | Source | Selection |
 | --- | --- | --- |
 | 1 | Selected | The saved local folder. A Bin64 folder resolves to its parent. A parent installation with a LIVE subfolder can resolve to LIVE. Choose PTU or another channel directly to override it. |
-| 2 | Running game | Windows queries the StarCitizen process path. Linux checks matching process names, executable links, launch arguments and working directories under /proc, including Wine and Proton paths. |
+| 2 | Running game | SENTRY looks for the running Star Citizen installation. |
 | 3 | Game.log | The directory containing the configured Game.log, even if log tailing is off. No log lines are read for this lookup. |
 | 4 | No folder detected | Try the default local telemetry port with the saved game setting unknown. |
 
 A manual folder stays selected if it becomes unreadable. Correct it or choose **Auto-detect**. Process visibility can be limited by permissions, containers or custom Wine drive mappings. For multiple channels or multiple running clients, select the intended folder explicitly and check the port.
 
-While enabled, SENTRY checks again about every 15 seconds. A folder or port change replaces the old reader. An older scan cannot restart a reader after the switch turns off. A port is only used for a local connection. The selected folder does not bind the reader to a particular process if another program owns that port.
+While enabled, SENTRY checks again about every 15 seconds. A folder or port change replaces the old reader. An older scan cannot restart a reader after the switch turns off. A port is only used for a local connection.
 
 ### What SENTRY reads
 
-The discovery code checks these files in the channel folder. It opens small regular files read-only, with a 1 MiB limit per file. It never runs configuration commands, expands XML entities, changes the game configuration or reads process memory.
-
-| File | Relevant settings |
-| --- | --- |
-| `USER/Client/0/Profiles/default/attributes.xml` | `GameTelemetryEnabled` as an attribute or a name/value entry. A recognized profile value takes precedence over the configuration file. |
-| `user.cfg` (case insensitive) | `server.game.telemetry.enabled`, then `grpc.client.server.enabled`. Accepted flags include 1/0, true/false, yes/no and on/off. |
-| Same configuration file | Port precedence is `server.game.telemetry.port`, `grpc.client.server.port`, then a local `grpc.client.server.address` with a port. Underscore spellings such as `GRPC_CLIENT_SERVER_PORT` are also recognized in this file. |
+SENTRY reads the selected installation's saved telemetry setting and local port. It opens the files read-only and never changes the game's configuration.
 
 Missing or unrecognized enable flags mean **unknown**. The saved value is evidence about the selected installation. The game may override it at runtime. SENTRY uses the game's default local telemetry port if no port setting is present. A malformed or out-of-range explicit port or nonlocal legacy address without a higher-priority port stops the connection.
 
@@ -70,9 +64,9 @@ A live response, including an authentication challenge, takes priority over a st
 
 ### Privacy and authentication
 
-The reader connects only to this computer's local telemetry port, disables gRPC proxy routing and calls only `GameTelemetryService/TelemetryStream`. It never invokes in-game actions. Only enter a passphrase when you recognize the installation and port.
+The reader connects only to this computer. The passphrase is used once for the current prompt, is not saved, and is sent only to the local game service. Only enter a passphrase when you recognize the installation and port. SENTRY never invokes in-game actions.
 
-SENTRY ignores passphrase settings in the game files. Only the packaged Settings view can submit a passphrase, and only for the current authentication challenge. The input clears on submission. The reader uses the value once as gRPC authorization metadata. It never writes it to settings, broadcasts it to windows or retries with a previous value. Rejected authentication pauses retries until another attempt or refresh. Raw frames and game configuration stay local. The ship panel and warning pop-ups receive local display data. The separate SENTRY data-sharing switches do not upload this stream.
+SENTRY ignores passphrase settings in the game files. The input clears on submission. The passphrase is never broadcast to windows, and SENTRY never retries with a previous value. Rejected authentication pauses retries until another attempt or refresh. Raw frames and game configuration stay local. The ship panel and warning pop-ups receive local display data. The separate SENTRY data-sharing switches do not upload this stream.
 
 ## Issue #6 — Saving survival and ship warnings
 
@@ -92,37 +86,5 @@ Zero is valid. A blank threshold restores its default. Values outside the range 
 In 0.1.138, a live warning payload replaced the saved preferences when main returned settings. The renderer saw either a null value or a nested object and fell back to defaults. Saving a second checkbox could then overwrite the first choice.
 
 SENTRY keeps live notifications separate from saved preferences. Editing one field preserves the other choices. The settings form keeps its inputs mounted during live updates, so a refresh does not erase a partially typed threshold.
-
-| Interface | Data contract |
-| --- | --- |
-| `settings.json` and `gameTelemetryWarnings` in `settings:get`, `settings:set` replies and `settings:changed` broadcasts | Flat preferences keyed by warning ID. Each entry has `enabled` and `threshold`. A change submits only the edited field and main merges it into the latest saved book. |
-| `gameTelemetryWarningState` in renderer settings | Local runtime snapshot with book, active toasts and enabled flag, or null when off. Never persisted. Both the main window and HUD use this field. |
-| Dedicated `game-telemetry:warnings` event and `game-telemetry:warnings:get` | The existing runtime envelope remains compatible. It is independent of the preferences map. |
-
-## Verification
-
-Run these from a checkout with the dependencies installed.
-
-```sh
-node scripts/test_telemetry_discovery.js
-node scripts/test_game_telemetry_switch.js
-node scripts/test_sc_telemetry_reader.js
-node scripts/test_telemetry_warning_settings.js
-node scripts/test_telemetry_warnings.js
-npm test
-```
-
-The discovery tests use temporary folders, simulated Windows process output and Linux /proc fixtures. They cover source priority, Wine paths, missing files, read-only configuration, ports, switching readers and stopping during discovery. The reader tests use a local gRPC test server for frames, disconnects, authentication rejection, recovery and credential-free reconnects. The warning integration test runs the production settings handlers and renderer functions with desktop services stubbed, checks window and drawer broadcasts, changes all nine switches and reloads JSON from disk in both telemetry modes.
-
-### Live verification checklist
-
-Run this on Windows and Linux with Wine or Proton before publishing a build. Automated fixtures cannot validate every launcher, permission model or game version.
-
-1. Start with the reader off. Use **Auto-detect** with the game closed and a configured Game.log. Confirm the fallback folder and **Off**. Enable the reader and confirm **Game not running** when the process is absent.
-2. Start the game and refresh. Verify the running game's channel and port. Use **Browse…** and then a typed path to override it. Confirm **Refresh** keeps the override, a restart retains it, and **Auto-detect** clears it.
-3. Compare the relevant game files before and after an isolated SENTRY scan with the game closed. Their contents must match. For a custom port use a separate test folder and local test service. Confirm a malformed port blocks connection and correcting it allows a new reader.
-4. With the game running, verify the distinction between a saved off flag, a failed connection and a passphrase prompt. Authenticate if required. Confirm **Receiving** and check the ship display in a vehicle. Turn the reader off and confirm live data disappears.
-5. With telemetry off, uncheck low oxygen and low thirst in quick succession, enable radiation, set oxygen to 0 and fuel to 37. Change another setting, reopen the panel and restart SENTRY. Confirm all five values. Repeat with telemetry on, then change a threshold while status updates arrive. Confirm other choices survive.
-6. Trigger a local warning in a controlled test session. Confirm the main window and HUD agree, disabling the warning clears it, and neither a broadcast nor a restart restores the old checkbox state.
 
 If a problem remains, report the overlay version, OS, game channel, detection source, displayed status, whether the local telemetry port is custom and the shortest reproduction steps. Redact paths containing usernames. Never attach the passphrase, full profile, raw telemetry or unredacted game files.
