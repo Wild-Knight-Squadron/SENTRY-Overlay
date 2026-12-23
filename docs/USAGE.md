@@ -72,7 +72,7 @@ Use **Find** or **Ctrl+F** to jump to a setting. A wide drawer shows all categor
 
 Open **Options → Game telemetry**. This optional reader starts off. **Auto-detect** looks for the running game on Windows and Linux with Wine or Proton, then falls back to the configured Game.log. **Browse…** or **Apply** selects a channel folder. **Refresh** checks it without changing the choice. Enable telemetry in the game and in SENTRY. If prompted, enter the game's passphrase. SENTRY uses it for one connection attempt. SENTRY never saves it.
 
-Warning switches and thresholds save independently even with telemetry off. All telemetry remains local and read-only. It is never shared, uploaded or streamed elsewhere. See [Game telemetry and local warnings](GAME-TELEMETRY.md) for status messages, troubleshooting and checks.
+Warning switches and thresholds save independently even with telemetry off. All game telemetry remains local and read-only. It is never shared, uploaded, or streamed elsewhere. See [Game telemetry and local warnings](GAME-TELEMETRY.md) for status messages, troubleshooting and checks.
 
 ## In-game overlay (beta)
 
@@ -150,7 +150,7 @@ In config mode the overlay also draws four sample names so you can see the curre
 Options → Updates → **Update channel**.
 
 - **Stable (default)** offers the newest verified full release. Development releases are never offered on Stable.
-- **Development release** also offers GitHub development releases (published as pre-releases), such as 0.1.138 and 0.1.139. While it is selected, Options shows a warning: development releases are for rapid iteration and bug fixing, and a development release may not be stable or have passed a complete security or legal review.
+- **Development release** also offers GitHub development releases (published as pre-releases), such as 0.1.138 and 0.1.139. While it is selected, Options shows a note that development releases are early builds for rapid iteration and bug fixing and may be unfinished or less stable than the Stable release.
 - Switching from Development release back to Stable offers the newest stable build. If that is a lower version than the one installed, it is only installed after you confirm the downgrade.
 - Development release follows release download redirects. Every update must match its published SHA-256 before installation.
 

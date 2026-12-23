@@ -6,7 +6,7 @@ SENTRY Overlay is a desktop companion for Star Citizen. Track players and ships 
 
 **0.1.139** is published on GitHub as a Development release (22 December 2026). Open **Releases** in this repository to download it. It ships a Windows zip, a Linux AppImage and `SHA256SUMS`. **0.1.137** remains the stable release. **0.1.138** is an older pre-release.
 
-**Stable** follows full releases. **Development release** in Options → Updates also offers GitHub development releases (published as pre-releases). A development release may not be stable or have passed a complete security or legal review.
+**Stable** follows full releases. **Development release** in Options → Updates also offers GitHub development releases (published as pre-releases). Development releases are early builds for rapid iteration and bug fixing and may be unfinished or less stable than the Stable release.
 
 - **Contacts** opens the Roster. Choose Views for fields and filters, Manual links to connect players and ships, In flight for HUD lists, or Table for the detailed grid.
 - **Options** has a setting finder (**Ctrl+F**). Choose **Roster & ships** for desktop contacts, **In-flight lists** for the HUD or **Contact table** for grid columns.
