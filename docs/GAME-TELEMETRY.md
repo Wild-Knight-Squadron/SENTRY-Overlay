@@ -39,7 +39,7 @@ While enabled, SENTRY checks again about every 15 seconds. A folder or port chan
 
 ### What SENTRY reads
 
-SENTRY reads the selected installation's saved telemetry setting and local port. It opens the files read-only and never changes the game's configuration.
+SENTRY reads the selected installation's saved telemetry setting and local port. It opens those files read-only and never changes the game configuration.
 
 Missing or unrecognized enable flags mean **unknown**. The saved value is evidence about the selected installation. The game may override it at runtime. SENTRY uses the game's default local telemetry port if no port setting is present. A malformed or out-of-range explicit port or nonlocal legacy address without a higher-priority port stops the connection.
 
@@ -64,7 +64,7 @@ A live response, including an authentication challenge, takes priority over a st
 
 ### Privacy and authentication
 
-The reader connects only to this computer. The passphrase is used once for the current prompt, is not saved, and is sent only to the local game service. Only enter a passphrase when you recognize the installation and port. SENTRY never invokes in-game actions.
+The reader connects only to this computer. The passphrase is used once for the current prompt, is not saved, and is never sent anywhere except the local game service. Only enter a passphrase when you recognize the installation and port. SENTRY never invokes in-game actions.
 
 SENTRY ignores passphrase settings in the game files. The input clears on submission. The passphrase is never broadcast to windows, and SENTRY never retries with a previous value. Rejected authentication pauses retries until another attempt or refresh. Raw frames and game configuration stay local. The ship panel and warning pop-ups receive local display data. The separate SENTRY data-sharing switches do not upload this stream.
 
