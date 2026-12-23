@@ -8,7 +8,7 @@ The source version is 0.1.139. App metadata, both lockfile version entries and v
 
 1. Follow [Build](BUILD.md) to install dependencies and compile IRIS. Run `npm test`, `node scripts/license-headers.js --check .`, `node scripts/gen-notice.js --check` and `git diff --check`.
 2. Use `npm run pack:win -- --publish never` for a local Windows ZIP. For a Linux archive check, use `./node_modules/.bin/electron-builder --linux tar.gz --x64 --publish never`. The complete Linux package set uses `npm run pack:linux -- --publish never`.
-3. Verify the packaged version, build information, notices, reader assets and both name reader engines. Check all Options tabs, saved views, manual links, the in-flight HUD and the [local telemetry checklist](GAME-TELEMETRY.md#live-verification-checklist).
+3. Verify the packaged version, build information, notices, reader assets and both name reader engines. Check all Options tabs, saved views, manual links, the in-flight HUD and the [game telemetry guide](GAME-TELEMETRY.md).
 4. Test on Windows and Linux with Wine or Proton. Check the system window picker, config mode, sign-out cleanup and the Testing channel with a verified published build.
 
 ## Published assets and source
