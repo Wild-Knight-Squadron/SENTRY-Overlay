@@ -22,7 +22,7 @@ const Module = require("module");
 const root = path.join(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-/* ---- (a) Rename and warning in Options ---- */
+/* ---- (a) Rename and note in Options ---- */
 const html = read("src/renderer/settings.html");
 assert.ok(html.includes('<option value="testing">Development release</option>'), "channel option reads Development release");
 assert.ok(html.includes('<option value="stable">Stable (default)</option>'), "stable option unchanged");
@@ -30,8 +30,11 @@ assert.ok(!/Testing (pre-release builds)/.test(html), "old Testing (pre-release 
 const warnTag = html.match(/<p[^>]*id="dev-release-warning"[^>]*>[\s\S]*?<\/p>/);
 assert.ok(warnTag, "development release warning element exists");
 assert.ok(/\shidden[\s>]/.test(warnTag[0].slice(0, warnTag[0].indexOf(">") + 1)), "warning starts hidden");
-assert.ok(/may not be stable or have passed a complete security or legal review/.test(warnTag[0]), "warning states stability, security and legal review");
-assert.ok(/role="alert"/.test(warnTag[0]), "warning is announced");
+assert.ok(warnTag[0].includes("Note: Development releases are early builds for rapid iteration and bug fixing. Features may be unfinished, change between builds, or be less stable than the Stable release. Your privacy and data-sharing settings still apply."), "note describes early development builds and says privacy settings still apply");
+assert.ok(/role="note"/.test(warnTag[0]), "note uses role=note");
+assert.ok(!/role="alert"/.test(warnTag[0]), "note is not announced as an alert");
+assert.ok(!/security or legal review/.test(warnTag[0]), "old review wording removed");
+assert.ok(!/<strong>Warning:<\/strong>/.test(warnTag[0]), "Warning label removed");
 assert.ok(/\.dev-release-warning\s*\{/.test(read("src/renderer/options.css")), "warning has visible styling");
 
 const settingsJs = read("src/renderer/settings.js");

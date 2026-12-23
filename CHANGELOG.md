@@ -2,7 +2,7 @@
 
 ## 0.1.139 — 2026-12-22 (Development release)
 
-- **Development release channel.** Options → Updates → **Update channel** now calls the former Testing (pre-release builds) choice **Development release**. Selecting it shows a warning that a development release may not be stable or have passed a complete security or legal review. The saved setting is unchanged, so existing choices carry over.
+- **Development release channel.** Options → Updates → **Update channel** now calls the former Testing (pre-release builds) choice **Development release**. Selecting it shows a note that development releases are early builds for rapid iteration and bug fixing and may be unfinished or less stable than the Stable release. The saved setting is unchanged, so existing choices carry over.
 - **Updater downgrade guard.** A release tag such as v0.1.137 is now compared correctly with the installed version, so an older release is never installed without confirmation. The downgrade confirmation also applies when the update check falls back to the website manifest.
 - **Options** now groups desktop, in-game and account settings. Find a setting with Ctrl+F. Roster and in-flight changes update the active views, and the Columns shortcut opens the table controls.
 - **Contacts** now opens on a compact roster. Combine players and ships, separate them, or focus on one type. Save filtered views with their own columns and show several lists in flight. Table keeps the detailed layout available.
