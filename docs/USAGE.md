@@ -40,7 +40,7 @@ Use **Find** or **Ctrl+F** to jump to a setting. A wide drawer shows all categor
 | In game | In-game HUD | Turn on the HUD and set the shortcut for arranging widgets. |
 | In game | Overlay Configuration | Enter config mode, place widgets and choose name tag fields. |
 | In game | In-flight lists | Choose main rail grouping, row count and link names. Turn saved lists on or off independently. |
-| In game | Reader & inputs | Choose capture source, reading engine and Game.log. Expand the upload section for separate debugging controls. |
+| In game | Reader & inputs | Choose capture source, reading engine and Game.log. Expand **Game.log uploads and debugging** for **Upload Game.log for analysis**, **Send Game.log lines to SENTRY for parser debugging**, and **Delete my uploaded debug logs**. |
 | In game | Game telemetry | Find your local game installation and configure survival and ship warnings. |
 | SENTRY | Account & groups | Sign in or manage Share Groups. |
 | SENTRY | Data & Privacy | Review sharing, uploads and data controls. |
@@ -185,11 +185,11 @@ Options → About & support → Reset this installation → **Factory default**.
 5. Turn on the in-game HUD and **Show name tags** under **Overlay Configuration**. Use **Contacts → Name labels** to select details for each type. Sign in with NAVCOM-ID to use the name reader. Intel tags and reputation on a tag need that sign-in. Nothing shown on a tag is sent anywhere.
 6. Turn the reader off to stop capture and unload OCR. The control panel remains available.
 
-**Debug uploads are separate.** If you use **Add debug notes**, the optional Game.log upload can include notes and screenshot crops showing names and chat. You can preview each crop and remove any you do not want to send.
+**Debug uploads are separate.** If you use **Add debug notes**, the optional Game.log upload includes those notes with matching Game.log lines. Screenshot crops are no longer packed or sent. Overlay still has an in-memory crop-review step from older builds; this version never adds crops to that queue, and the queue is not kept after Overlay restarts.
 
-The reader is experimental. 3D world nameplates, motion blur, and tiny HUD text will be missed or misread. Prefer the search box when you need a reliable brief. On the IRIS engine the world pass reads each detected nameplate on its own and only accepts plausible handle-shaped results; a name you already see stays on the tag while the plate is still there, single-character misreads settle to a majority reading before a tag is drawn, and a hard-to-read plate keeps re-reading at a bounded pace instead of flickering. This behavior is ported from the SENTRY HUD reader (SENTRY-HUD-Source).
+The reader is experimental. 3D world nameplates, motion blur, and tiny HUD text will be missed or misread. Prefer the search box when you need a reliable brief. On the IRIS engine the world pass reads each detected nameplate on its own and only accepts plausible handle-shaped results; a name you already see stays on the tag while the plate is still there, single-character misreads settle to a majority reading before a tag is drawn, and a hard-to-read plate keeps re-reading at a bounded pace instead of flickering. This behavior is ported from the SENTRY HUD reader.
 
-Scanning slows down on its own when the captured window is not in front or the picture is not changing, and chat crops on ultrawide screens are downscaled before OCR. Debug screenshots (opt-in) are rate-limited and capped.
+Scanning slows down on its own when the captured window is not in front or the picture is not changing, and chat crops on ultrawide screens are downscaled before OCR.
 
 ## NAVCOM-ID
 
@@ -201,7 +201,7 @@ Sign out from Options → Account & groups. Signing out clears the name tags fro
 
 ## Game.log
 
-**Options → Reader & inputs → Game.log uploads and debugging** includes **Upload Game.log** (signed in). Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
+**Options → Reader & inputs → Game.log uploads and debugging** has **Upload Game.log for analysis** (signed in), **Send Game.log lines to SENTRY for parser debugging**, and **Delete my uploaded debug logs**. Overlay tails the last 2 MB for live intel; the upload snapshot is up to 25 MB. Before POST it fetches SENTRY-API’s conservative drop-list (`GET /api/v1/overlay/gamelog/drop-patterns`) and strips only those known-useless engine lines. Lines never seen before, and any identifying datapoint, stay. A distilled identifying-line copy is stored with the upload.
 
 ## Updates
 
@@ -289,13 +289,24 @@ nobody is hidden.
 ## Data & Privacy (0.1.113)
 
 Options > Data & Privacy has two sections. **Core sharing and uploads**: lookups,
-the Players list, intel sharing, contacts and reports, health reports, and the geid
-map, each with what is sent, what it is tied to, how long it is kept, a switch where
-one applies, and counts and delete for your own submissions. **Debug data
-(opt-in)**: debug screenshots, debug Game.log, other telemetry, and forwarded client
-logs, each off by default with a count and a Delete button (with a confirm step).
-Held items (legal hold) are kept and shown as held. Turning a debug option off also
-clears that type from the local upload queue.
+the Players list, intel sharing (opt-in, off by default), your own game ID while
+you share intel, contacts and reports, and the geid map, each with what is sent,
+what it is tied to, how long it is kept, a switch where one applies, and counts
+and delete for your own submissions. **Debug data (opt-in)**: **Local debug
+logging**, **Health reports**, **Debug Game.log**, **Parser unknowns**, **Other
+telemetry**, and **Forward Overlay client logs**. Local debug logging stays on
+this PC and is never uploaded. The cards that upload to SENTRY each have a count
+and a Delete button (with a confirm step). Held items (legal hold) are kept and
+shown as held. Turning a debug option off also clears that type from the local
+upload queue.
+
+On stable builds, debug uploads are off by default. Development builds and the
+**Development release** channel turn on local debug logging and the three SENTRY
+debug uploads (Debug Game.log, Parser unknowns, and Forward Overlay client logs)
+by default. Health reports and Other telemetry stay off unless you turn them on.
+A choice you saved in Options always wins, and switching back to Stable returns
+any you never set to their stable defaults (off) without writing them into your
+saved settings.
 
 **Who is responsible for your data.** SENTRY Overlay is part of NAVCOM / SENTRY, operated by the NAVCOM team. For privacy questions or requests about your data, use the privacy contact on the NAVCOM site.
 

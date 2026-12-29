@@ -6,7 +6,7 @@ In 0.1.141, open **Options → Game telemetry** in the control panel. This reade
 
 1. Start Star Citizen. On builds with the in-game switch, open **Options → Comms, FOIP, VR & Head Tracking**. Set **Game Telemetry** to **Yes** and keep **Local Services Access** on **Local Only**. Leave actions and debug information off.
 2. In SENTRY, open **Options → Game telemetry**. Choose **Refresh** to inspect the selected folder and local port. This also works with the reader off.
-3. Check the channel. If SENTRY found the wrong installation, choose **Browse…** or enter the full folder path and choose **Apply**. Use the folder containing Game.log, such as `D:\Games\StarCitizen\LIVE` or `[PATH] On Linux use a host path for manual entry.
+3. Check the channel. If SENTRY found the wrong installation, choose **Browse…** or enter the full folder path and choose **Apply**. Use the folder containing Game.log, such as `D:\Games\StarCitizen\LIVE` or `/home/pilot/Games/StarCitizen/LIVE`. On Linux use a host path for manual entry.
 4. Turn on **Read local game telemetry**. If the game requests authentication, copy the **Game Telemetry Passphrase** from Star Citizen, enter it in SENTRY and choose **Connect**. Use only the game's telemetry passphrase. Keep it out of screenshots and issue reports.
 5. Check for **Receiving**. Frames can arrive in menus. Ship data and alerts need the corresponding game state.
 
@@ -44,8 +44,8 @@ The discovery code checks these files in the channel folder. It opens small regu
 | File | Relevant settings |
 | --- | --- |
 | `USER/Client/0/Profiles/default/attributes.xml` | `GameTelemetryEnabled` as an attribute or a name/value entry. A recognized profile value takes precedence over the configuration file. |
-| `user.cfg` (case insensitive) | `[HOSTNAME]`, then `[HOSTNAME]`. Accepted flags include 1/0, true/false, yes/no and on/off. |
-| Same configuration file | Port precedence is `[HOSTNAME]`, `[HOSTNAME]`, then a local `[HOSTNAME]` with a port. Underscore spellings such as `GRPC_CLIENT_SERVER_PORT` are also recognized in this file. |
+| `user.cfg` (case insensitive) | `server.game.telemetry.enabled`, then `grpc.client.server.enabled`. Accepted flags include 1/0, true/false, yes/no and on/off. |
+| Same configuration file | Port precedence is `server.game.telemetry.port`, `grpc.client.server.port`, then a local `grpc.client.server.address` with a port. Underscore spellings such as `GRPC_CLIENT_SERVER_PORT` are also recognized in this file. |
 
 Missing or unrecognized enable flags mean **unknown**. The saved value is evidence about the selected installation. The game may override it at runtime. SENTRY uses the game's default local telemetry port if no port setting is present. A malformed or out-of-range explicit port or nonlocal legacy address without a higher-priority port stops the connection.
 
