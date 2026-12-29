@@ -1,6 +1,6 @@
 # Maintainer: Wild Knight Squadron <overlay@wildknightsquadron.com>
 pkgname=sentry-overlay-bin
-pkgver=0.1.93
+pkgver=0.1.141
 pkgrel=1
 pkgdesc="Always-on-top SENTRY overlay for Star Citizen"
 arch=('x86_64')
@@ -21,8 +21,8 @@ noextract=(
   "sentry-overlay-${pkgver}-source.tar.gz"
 )
 sha256sums=(
-  '0000000000000000000000000000000000000000000000000000000000000000'
-  '0000000000000000000000000000000000000000000000000000000000000000'
+  'f62a56b86bb4d4acde7f74a9f19d77d78774d0e93451485a8e571f1ce242e5a9'
+  '7560e3e591aaaffc6720028a2a1aaae3c4c7057717d553ee668f438463331bd0'
   '554a60bcf316e2c161b787a96ab299c5d753bca2b28ef08f6e612ee3b57fc0f8'
   '0d1592c1e29d0346bc2382169b09f95394a7403dca228ad7b1cd140821021a5a'
 )
