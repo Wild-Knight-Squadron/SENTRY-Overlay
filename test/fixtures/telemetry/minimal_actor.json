@@ -1,0 +1,23 @@
+{
+  "name": "minimal actor frame: vitals.health + state.seat_name (Synth001)",
+  "bytes_b64": "Mh4KDAoKDc3MTD8VAACAPxIOEgwIARoIU3ludGgwMDE=",
+  "expected": {
+    "actor": {
+      "vitals": {
+        "health": {
+          "current": 0.800000011920929,
+          "max": 1.0
+        },
+        "heart_rate": 0.0,
+        "gravity": 0.0,
+        "pressure": 0.0,
+        "intoxication_level": 0
+      },
+      "state": {
+        "locomotion": "ACTOR_LOCOMOTION_STATE_UNSPECIFIED",
+        "crew_role": "ACTOR_CREW_ROLE_UNSPECIFIED",
+        "seat_name": ""
+      }
+    }
+  }
+}

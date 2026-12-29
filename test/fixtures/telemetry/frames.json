@@ -1,0 +1,131 @@
+{
+ "generated_by": "gen_telemetry_fixtures.py",
+ "source": "sc-telemetry 0.2.0 wire.py decode_stream_response",
+ "frames": [
+  {
+   "case": "ok",
+   "scenario": "on-foot",
+   "name": "on-foot",
+   "frame_b64": "MgQSAggB",
+   "expected": {
+    "actor": {
+     "state": {
+      "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT",
+      "crew_role": "ACTOR_CREW_ROLE_UNSPECIFIED",
+      "seat_name": "",
+      "uec_balance": 0
+     }
+    }
+   }
+  },
+  {
+   "case": "ok",
+   "scenario": "seated-pilot",
+   "name": "seated-pilot",
+   "frame_b64": "MhsSGQgDEAEaDVN5bnRoMDAyLXNlYXQgsdH51gM=",
+   "expected": {
+    "actor": {
+     "state": {
+      "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED",
+      "crew_role": "ACTOR_CREW_ROLE_PILOT",
+      "seat_name": "Synth002-seat",
+      "uec_balance": 987654321
+     }
+    }
+   }
+  },
+  {
+   "case": "ok",
+   "scenario": "ship-weapons",
+   "name": "ship-weapons",
+   "frame_b64": "Ii8aD1N5bnRoMDAzLXByZXNldCIWCg5TeW50aDAwMy1sYXNlchABGAEgASoECAEQCA==",
+   "expected": {
+    "weapons": {
+     "preset_index": 0,
+     "preset_name": "Synth003-preset",
+     "weapons": [
+      {
+       "name": "Synth003-laser",
+       "is_powered": true,
+       "ready_to_fire": true,
+       "contained_in_preset": true
+      }
+     ],
+     "countermeasures": [
+      {
+       "type": "COUNTERMEASURE_TYPE_DECOY",
+       "amount": 8
+      }
+     ]
+    }
+   }
+  },
+  {
+   "case": "ok",
+   "scenario": "events",
+   "name": "events",
+   "frame_b64": "KhgKAggBCgIIAwoCCAQKAggGCgIIAgoCCAU=",
+   "expected": {
+    "events": {
+     "events": [
+      {
+       "type": "GAME_EVENT_TYPE_ACTOR_SPAWN"
+      },
+      {
+       "type": "GAME_EVENT_TYPE_ACTOR_ENTER_SEAT"
+      },
+      {
+       "type": "GAME_EVENT_TYPE_ACTOR_LEAVE_SEAT"
+      },
+      {
+       "type": "GAME_EVENT_TYPE_ACTOR_DOWNED"
+      },
+      {
+       "type": "GAME_EVENT_TYPE_ACTOR_DEAD"
+      },
+      {
+       "type": "GAME_EVENT_TYPE_ACTOR_RESPAWN"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "case": "ok",
+   "scenario": "empty-optional",
+   "name": "empty-optional",
+   "frame_b64": "GggSBjIAQgIKAA==",
+   "expected": {
+    "vehicle": {
+     "state": {
+      "name": "",
+      "class_name": "",
+      "manufacturer": "",
+      "type": "VEHICLE_TYPE_UNSPECIFIED",
+      "lights_enabled": false,
+      "doors": {
+       "open_state": "DOOR_OPEN_STATE_UNSPECIFIED",
+       "lock_state": "DOOR_LOCK_STATE_UNSPECIFIED"
+      },
+      "flight": {
+       "state": {
+        "is_landed": false
+       }
+      },
+      "health": 0.0
+     }
+    }
+   }
+  },
+  {
+   "case": "truncated",
+   "name": "Synth001-trunc",
+   "frame_b64": "Mg=="
+  },
+  {
+   "case": "garbage",
+   "name": "Synth-garbage",
+   "frame_b64": "yMnKy8zNzs/Q0dLT1NXW19jZ2tvc3d7f4OHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+PnIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+Q=="
+  }
+ ]
+}

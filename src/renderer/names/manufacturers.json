@@ -1,0 +1,22 @@
+{
+  "_comment": "Self-derived manufacturer name table (GPL-32B). Prefixes collected from class ids already present in the repo's code and tests, plus the public manufacturer names we write ourselves. Nothing from StarStrings or global.ini may seed this table (decision on #962, Dec 6 2026). Add new prefixes here as new class ids appear in Game.log fixtures; keep values free of game-derived localization strings.",
+  "ANVL": "Anvil",
+  "AEGS": "Aegis",
+  "RSI": "RSI",
+  "DRAK": "Drake",
+  "MISC": "MISC",
+  "ORIG": "Origin",
+  "CRUS": "Crusader",
+  "CNOU": "Consolidated Outland",
+  "ARGO": "Argo",
+  "BANU": "Banu",
+  "ESPR": "Esperia",
+  "XIAN": "Xi'an",
+  "GAMA": "Gatac",
+  "TMBL": "Tumbril",
+  "KRIG": "Kruger",
+  "GRIN": "Greycat",
+  "MRAI": "Mirai",
+  "VNCL": "Vanduul",
+  "AOPOA": "Aopoa"
+}

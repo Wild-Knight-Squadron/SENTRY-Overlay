@@ -1,0 +1,57 @@
+SENTRY Overlay Notices
+
+Product and Copyright
+SENTRY Overlay — Open-source companion overlay for Star Citizen.
+Copyright (C) 2025-2026 Wild Knight Squadron and contributors. Portions Copyright (C) Niteb1rd (IRIS), GPL-3.0.
+
+License
+This project is licensed under the GNU General Public License v3.0 only (GPL-3.0).
+The full license text is in the LICENSE file.
+Source and releases live at https://github.com/Wild-Knight-Squadron/SENTRY-Overlay.
+
+IRIS Attribution
+IRIS 2.2.0 — Niteb1rd — https://github.com/Niteb1rd/IRIS — commit 49491d3 — GPL-3.0
+IRIS is an independent project; its author is not affiliated with or endorsing SENTRY/NAVCOM.
+
+Ported Files
+Origin file | Our file | Date
+------------|----------|----
+Core/Detection/QuantCalibration.cs | native/iris-wasm/src/calibration.rs | 2026-12-05
+Core/Detection/PixelReader.cs | native/iris-wasm/src/ctc.rs | 2026-12-09
+Core/Detection/DistanceFormat.cs | native/iris-wasm/src/distance_format.rs | 2026-12-16
+Core/Detection/FinderFile.cs | native/iris-wasm/src/finder_file.rs | 2026-12-05
+Core/Detection/FinderQuant.cs | native/iris-wasm/src/finder_quant.rs | 2026-12-09
+Core/Detection/PixelReader.cs; Core/Detection/PlateFinder.cs; Core/Pipeline/PixelReadPath.cs; Core/Pipeline/PlateBackground.cs; Core/Detection/RowColour.cs | native/iris-wasm/src/imgops.rs | 2026-12-07
+Core/Detection/Quant8.cs | native/iris-wasm/src/kernel_scalar.rs | 2026-12-07
+Core/Detection/Quant8.cs | native/iris-wasm/src/kernel_simd.rs | 2026-12-07
+Core/Detection/ShippedModels.cs | native/iris-wasm/src/models.rs | 2026-12-05
+Core/Detection/PixelReader.cs | native/iris-wasm/src/pixel_reader.rs | 2026-12-09
+Core/Detection/PlateFinder.cs | native/iris-wasm/src/plate_finder.rs | 2026-12-09
+Core/Detection/Quant8.cs | native/iris-wasm/src/quant8.rs | 2026-12-07
+Core/Detection/PixelReader.cs | native/iris-wasm/src/reader_file.rs | 2026-12-05
+Core/Detection/ReaderQuant.cs | native/iris-wasm/src/reader_quant.rs | 2026-12-09
+Core/Detection/FinderQuant.cs; Core/Detection/PlateFinder.cs | native/iris-wasm/tests/finder.rs | 2026-12-09
+Core/Detection/PixelReader.cs | native/iris-wasm/tests/imgops.rs | 2026-12-07
+Core/Detection/FinderFile.cs; Core/Detection/PixelReader.cs; Core/Detection/QuantCalibration.cs; Core/Detection/ShippedModels.cs | native/iris-wasm/tests/loaders.rs | 2026-12-05
+Core/Pipeline/ReadPolicy.cs; Core/Pipeline/PipelineRates.cs; Core/Pipeline/ScanGeometry.cs; Core/Pipeline/PlateBackground.cs; Core/Pipeline/PlateNameJudge.cs; Core/Detection/PlateColor.cs; Core/Detection/RowColour.cs | src/renderer/iris-reader/confirm.js | 2026-12-07
+Core/Detection/LookAlikes.cs | src/renderer/iris-reader/name-rules.js | 2026-12-05
+Core/Detection/PlateColor.cs | src/renderer/iris-reader/plate-color.js | 2026-12-07
+Core/Pipeline/PipelineRates.cs | src/renderer/iris-reader/rates.js | 2026-12-07
+
+Model Files (unmodified copies)
+Origin Path | File | Size (bytes) | SHA-256
+------------|------|-------------|--------
+Core/Detection/finder-R9f.bin | finder-R9f.bin | 128931 | `4a98e3259070e326601f52d010c02846f4e5b6168b67e3aa79e5929ac41b4a1a`
+Core/Detection/finder-R9f-calib.json | finder-R9f-calib.json | 702 | `f939fbd037b5cb5e753b0126bd7ad067d8a6641fb1c02e67dd74f9b303123bfe`
+Core/Detection/reader-B2-x1.bin | reader-B2-x1.bin | 6981852 | `12b2309210ec3037ac8e83626f85f3cbe6acf83ffd8c894b63705c6e892af616`
+Core/Detection/reader-B2-x1-calib.json | reader-B2-x1-calib.json | 618 | `1ff7479fab2eddedafa9af4ee7f476450c1253585210cd76f9ae6592dc1ac28d`
+
+Ported Telemetry Decoder
+sc-telemetry 0.2.0 wire codec (decode path) - MIT License - ported in src/main/sc-telemetry-wire.js.
+Copyright (c) 2026 Wild Knight Squadron (sc-telemetry). Schema extraction / install discovery in sc-telemetry adapted from voidput/sc-telemetry, Copyright (c) 2026 voidput.
+The MIT copyright notice and permission notice are reproduced in full in licenses/sc-telemetry-MIT.txt.
+
+CIG Disclaimer
+SENTRY Overlay is an unofficial fan project and is not affiliated with Cloud Imperium Games or Roberts Space Industries. Star Citizen and Roberts Space Industries are trademarks of their owners.
+
+Third-party notices: see THIRD-PARTY-NOTICES.md.

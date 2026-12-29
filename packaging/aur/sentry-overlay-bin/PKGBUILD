@@ -1,0 +1,50 @@
+# Maintainer: Wild Knight Squadron <overlay@wildknightsquadron.com>
+# Draft only — not published to the AUR.
+pkgname=sentry-overlay-bin
+pkgver=0.1.136
+pkgrel=1
+pkgdesc="Always-on-top SENTRY overlay for Star Citizen (stable)"
+arch=('x86_64')
+url="https://github.com/Wild-Knight-Squadron/SENTRY-Overlay"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libnotify' 'xdg-utils' 'libsecret')
+provides=('sentry-overlay')
+conflicts=('sentry-overlay' 'sentry-overlay-test-bin')
+options=('!strip' '!debug')
+source=(
+  "sentry-overlay-${pkgver}-linux-x64.tar.gz::https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v${pkgver}/sentry-overlay-${pkgver}-linux-x64.tar.gz"
+  "sentry-overlay.desktop"
+  "sentry-overlay.png"
+)
+noextract=("sentry-overlay-${pkgver}-linux-x64.tar.gz")
+sha256sums=(
+  '477a80989345bc0112365a9acc0a68cf066591bed73c229fdcc95751c731a928'
+  '554a60bcf316e2c161b787a96ab299c5d753bca2b28ef08f6e612ee3b57fc0f8'
+  '0d1592c1e29d0346bc2382169b09f95394a7403dca228ad7b1cd140821021a5a'
+)
+
+package() {
+  install -d "${pkgdir}/opt/sentry-overlay"
+  tar -C "${pkgdir}/opt/sentry-overlay" -xf "${srcdir}/sentry-overlay-${pkgver}-linux-x64.tar.gz"
+
+  local entries=("${pkgdir}/opt/sentry-overlay"/*)
+  if [[ ${#entries[@]} -eq 1 && -d "${entries[0]}" ]]; then
+    mv "${entries[0]}"/* "${pkgdir}/opt/sentry-overlay/"
+    rmdir "${entries[0]}"
+  fi
+
+  if [[ ! -x "${pkgdir}/opt/sentry-overlay/sentry-overlay" ]]; then
+    echo "sentry-overlay binary missing from tarball" >&2
+    return 1
+  fi
+
+  install -d "${pkgdir}/opt/sentry-overlay/resources"
+  printf 'aur\n' > "${pkgdir}/opt/sentry-overlay/resources/install-type"
+
+  install -d "${pkgdir}/usr/bin"
+  ln -s /opt/sentry-overlay/sentry-overlay "${pkgdir}/usr/bin/sentry-overlay"
+
+  install -Dm644 "${srcdir}/sentry-overlay.desktop" "${pkgdir}/usr/share/applications/sentry-overlay.desktop"
+  install -Dm644 "${srcdir}/sentry-overlay.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/sentry-overlay.png"
+  install -Dm644 "${srcdir}/sentry-overlay.png" "${pkgdir}/usr/share/pixmaps/sentry-overlay.png"
+}

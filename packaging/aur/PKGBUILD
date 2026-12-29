@@ -1,0 +1,79 @@
+# Maintainer: Wild Knight Squadron <overlay@wildknightsquadron.com>
+pkgname=sentry-overlay-bin
+pkgver=0.1.93
+pkgrel=1
+pkgdesc="Always-on-top SENTRY overlay for Star Citizen"
+arch=('x86_64')
+url="https://sentry.wildknightsquadron.com/overlay.html"
+license=('GPL-3.0-only')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libnotify' 'xdg-utils' 'libsecret')
+provides=('sentry-overlay')
+conflicts=('sentry-overlay')
+options=('!strip' '!debug')
+source=(
+  "sentry-overlay-${pkgver}-linux-x64.tar.gz::https://sentry.wildknightsquadron.com/downloads/sentry-overlay-${pkgver}-linux-x64.tar.gz"
+  "sentry-overlay-${pkgver}-source.tar.gz::https://sentry.wildknightsquadron.com/downloads/sentry-overlay-${pkgver}-source.tar.gz"
+  "sentry-overlay.desktop"
+  "sentry-overlay.png"
+)
+noextract=(
+  "sentry-overlay-${pkgver}-linux-x64.tar.gz"
+  "sentry-overlay-${pkgver}-source.tar.gz"
+)
+sha256sums=(
+  '0000000000000000000000000000000000000000000000000000000000000000'
+  '0000000000000000000000000000000000000000000000000000000000000000'
+  '554a60bcf316e2c161b787a96ab299c5d753bca2b28ef08f6e612ee3b57fc0f8'
+  '0d1592c1e29d0346bc2382169b09f95394a7403dca228ad7b1cd140821021a5a'
+)
+
+package() {
+  install -d "${pkgdir}/opt/sentry-overlay"
+  tar -C "${pkgdir}/opt/sentry-overlay" -xf "${srcdir}/sentry-overlay-${pkgver}-linux-x64.tar.gz"
+
+  # Flatten a single top-level directory if electron-builder wrapped the payload.
+  local entries=("${pkgdir}/opt/sentry-overlay"/*)
+  if [[ ${#entries[@]} -eq 1 && -d "${entries[0]}" ]]; then
+    mv "${entries[0]}"/* "${pkgdir}/opt/sentry-overlay/"
+    rmdir "${entries[0]}"
+  fi
+
+  if [[ ! -x "${pkgdir}/opt/sentry-overlay/sentry-overlay" ]]; then
+    echo "sentry-overlay binary missing from tarball" >&2
+    return 1
+  fi
+
+  install -d "${pkgdir}/opt/sentry-overlay/resources"
+  printf 'aur\n' > "${pkgdir}/opt/sentry-overlay/resources/install-type"
+
+  install -d "${pkgdir}/usr/bin"
+  ln -s /opt/sentry-overlay/sentry-overlay "${pkgdir}/usr/bin/sentry-overlay"
+
+  install -Dm644 "${srcdir}/sentry-overlay.desktop" "${pkgdir}/usr/share/applications/sentry-overlay.desktop"
+  install -Dm644 "${srcdir}/sentry-overlay.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/sentry-overlay.png"
+  install -Dm644 "${srcdir}/sentry-overlay.png" "${pkgdir}/usr/share/pixmaps/sentry-overlay.png"
+
+  # License files (GPL-3.0-only) come from the source tarball.
+  local srctop="${srcdir}/sentry-overlay-source"
+  install -d "${srctop}"
+  tar -C "${srctop}" -xf "${srcdir}/sentry-overlay-${pkgver}-source.tar.gz"
+  local top_entries=("${srctop}"/*)
+  if [[ ${#top_entries[@]} -eq 1 && -d "${top_entries[0]}" ]]; then
+    srctop="${top_entries[0]}"
+  fi
+
+  if [[ ! -f "${srctop}/LICENSE" ]]; then
+    echo "LICENSE missing from source tarball" >&2
+    return 1
+  fi
+  if [[ ! -f "${srctop}/NOTICE" ]]; then
+    echo "NOTICE missing from source tarball" >&2
+    return 1
+  fi
+  install -d "${pkgdir}/usr/share/licenses/${pkgname}"
+  install -Dm644 "${srctop}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "${srctop}/NOTICE" "${pkgdir}/usr/share/licenses/${pkgname}/NOTICE"
+  if [[ -f "${srctop}/THIRD-PARTY-NOTICES.md" ]]; then
+    install -Dm644 "${srctop}/THIRD-PARTY-NOTICES.md" "${pkgdir}/usr/share/licenses/${pkgname}/THIRD-PARTY-NOTICES.md"
+  fi
+}

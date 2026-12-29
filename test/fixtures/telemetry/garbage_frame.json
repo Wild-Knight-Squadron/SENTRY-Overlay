@@ -1,0 +1,5 @@
+{
+  "name": "garbage bytes: bad frame, no throw",
+  "bytes_b64": "/////4A=",
+  "expected": null
+}

@@ -1,0 +1,16 @@
+{
+  "name": "events frame with unknown varint tag 99 preserved",
+  "bytes_b64": "KggKBggCmAa5YA==",
+  "expected": {
+    "events": {
+      "events": [
+        {
+          "unknown_fields": {
+            "99": 12345
+          },
+          "type": "GAME_EVENT_TYPE_ACTOR_DEAD"
+        }
+      ]
+    }
+  }
+}

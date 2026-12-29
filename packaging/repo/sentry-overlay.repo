@@ -1,0 +1,7 @@
+[sentry-overlay]
+name=SENTRY Overlay
+baseurl=https://sentry.wildknightsquadron.com/repo/rpm
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://sentry.wildknightsquadron.com/repo/sentry-overlay.asc
