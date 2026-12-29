@@ -10,7 +10,7 @@ This is the stable release source. For a published build, use **Releases** in th
 - **Options** has a setting finder (**Ctrl+F**). Choose **Roster & ships** for desktop contacts, **In-flight lists** for the HUD or **Contact table** for grid columns.
 - **Options → Reader & inputs** contains the optional name reader. Sign in with NAVCOM-ID, select the game window and choose **Enable name reader**. IRIS 2.2 is the default. **Name reader engine** also offers **Tesseract (fallback)**. Use **Name labels** to set fields and placement.
 - **Options → Game telemetry** can detect the game on Windows or Linux with Wine or Proton. You can also choose a channel folder. Authentication uses a one-use passphrase when requested. Warning settings persist even when the reader is off. Telemetry is off by default, read-only and never shared, uploaded or streamed elsewhere.
-- **Options → Updates** controls the update channel. Testing now handles download redirects while keeping checksum verification.
+- **Options → Updates** controls the update channel. Development release handles download redirects while keeping checksum verification.
 
 See the [usage guide](docs/USAGE.md), [telemetry guide](docs/GAME-TELEMETRY.md) and [changelog](CHANGELOG.md).
 

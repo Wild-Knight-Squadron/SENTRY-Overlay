@@ -74,8 +74,12 @@ const uploadHint = html.slice(uploadHintStart, html.indexOf("</p>", uploadHintSt
 assert.ok(/those notes and matching Game\.log lines/.test(uploadHint), "upload hint says debug notes and matching Game.log lines are included");
 assert.ok(!/crops?/i.test(uploadHint), "upload hint no longer mentions crops");
 const usage = fs.readFileSync(path.join(root, "docs/USAGE.md"), "utf8");
-assert.ok(/preview each crop and remove any you do not want to send/.test(usage),
-  "USAGE matches the crop preview / remove copy");
+assert.ok(/those notes with matching Game\.log lines/.test(usage),
+  "USAGE says debug notes pack matching Game.log lines");
+assert.ok(/Screenshot crops are no longer packed or sent/.test(usage),
+  "USAGE says screenshot crops are no longer sent");
+assert.ok(!/preview each crop and remove any you do not want to send/.test(usage),
+  "USAGE no longer describes crop preview as current");
 
 const upload = main.slice(main.indexOf('ipcMain.handle("gamelog:upload"'), main.indexOf("ipcMain.handle(\"contacts:open-brief\""));
 const verbose = fs.readFileSync(path.join(root, "src/main/verbose-tail.js"), "utf8");
