@@ -1,0 +1,16 @@
+{
+  "released": "2027-01-01",
+  "channel": "test",
+  "version": "0.1.143",
+  "tag": "v0.1.143",
+  "prerelease": true,
+  "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.143/sentry-overlay-0.1.143-win-x64.zip",
+  "sha256": "4cff057b17d6ba1afbcec69ea5bfc9315cfea7e207ab9c0bacd468c28127ba66",
+  "notes": "0.1.143 \u2014 Development release. This build may not be stable and may not have passed a complete security or legal review. Local debug logging and SENTRY debug uploads are enabled by default. Star Citizen telemetry stays strictly local.",
+  "linux": {
+    "appimage": {
+      "url": "https://github.com/Wild-Knight-Squadron/SENTRY-Overlay/releases/download/v0.1.143/sentry-overlay-0.1.143-linux-x64.AppImage",
+      "sha256": "a8e0b599a1d62122efbbc83b6e2c411726d8b336ad75f5248d6c9cfc5d1534ae"
+    }
+  }
+}
