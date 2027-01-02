@@ -392,11 +392,27 @@ async function applyHudPassInner(tags) {
       placement: state.settings.tagPlacement,
     });
   }
-  // Record contacts first: the HUD update must never hold them up.
-  // 0.1.138 (OPT-138-18): a tag of a disabled type still records its
-  // contact; it simply never gets info lines.
+  // Issue : the observed plate stance stays on the enriched tag
+  // (tag.plateStance, set by the reader's confirmed-colour lookup in
+  // ocr.js) so the info builder can render it and the contact rows can
+  // expose it locally. The lookup records stay local; nothing here is
+  // uploaded.
   const uniqueContacts = [...new Map(contactHandles.map((h) => [String(h.handle || h).toLowerCase(), h])).values()];
-  if (native.recordContacts && uniqueContacts.length) await native.recordContacts(uniqueContacts);
+  const stanceByKey = new Map();
+  for (const t of Array.isArray(tags) ? tags : []) {
+    if (!t || typeof t !== "object") continue;
+    const k = String(t.handle || "").trim().toLowerCase();
+    if (k && (t.plateStance === "hostile" || t.plateStance === "ally" || t.plateStance === "neutral")) {
+      stanceByKey.set(k, t.plateStance);
+    }
+  }
+  if (native.recordContacts && uniqueContacts.length) {
+    await native.recordContacts(uniqueContacts.map((c) => {
+      const k = String((c && c.handle) || "").trim().toLowerCase();
+      const stance = stanceByKey.get(k);
+      return stance ? { ...c, plateStance: stance } : c;
+    }));
+  }
   // 0.1.138 (OPT-138-08): tag every enriched tag with its name-reader type
   // (target/party/globalChat/nearby) from the shared classifier; party
   // handles come from the recorded contact rows (row.party flag).
@@ -445,6 +461,9 @@ async function applyHudPassInner(tags) {
     const lines = infoLinesForTag(tag);
     const { brief, intel, orgRecords, reputation, ...rest } = tag;
     void brief; void intel; void orgRecords; void reputation;
+    // Issue : the raw sampled colour stays a reader-side detail; only
+    // the stance (hostile/ally/neutral) travels on the HUD payload.
+    delete rest.plateColour;
     return { ...rest, info: lines };
   });
   if (!isHudPassActive(passGen)) return;

@@ -10,6 +10,14 @@ items move to `CHANGELOG.md` when they ship.
 | 0.1.137 | Latest stable | Control panel and in-game overlay split, per-screen widget layouts, steadier name reader. |
 | 0.1.138 | Pre-release (December 21, 2026), Testing channel | First public GPL-3.0-only source release; IRIS 2.2 default name reader with a Tesseract fallback switch; Update channel (Stable / Testing); optional local-only Star Citizen telemetry; sign-out clears name tags and lookup caches. |
 
+## 0.1.143
+
+Development release. Hardened pre-publish scanner, faster IRIS first detection with steady-frame retries, and an optional off-by-default name tag stance from nameplate colours. This development release ships a Linux AppImage and a Windows ZIP. See [release notes](release-notes/0.1.143.md).
+
+## 0.1.142
+
+Development release. Sharing pickers hide Share Groups you cannot share into, and the IRIS reader can read player names wrapped onto two lines as one handle. This development release ships a Linux AppImage and a Windows ZIP. See [release notes](release-notes/0.1.142.md).
+
 ## 0.1.141
 
 Stable release of the 0.1.140 code.

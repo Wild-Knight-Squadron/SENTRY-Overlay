@@ -99,6 +99,24 @@
 .hud-names .hud-names-line[data-tone="good"] { color: #43a047; }
 .hud-names .hud-names-line[data-tone="bad"] { color: #ff5252; }
 
+/* Issue #382: the small stance marker (off by default, per type). A
+   small coloured dot inside the name plate, next to the name; it
+   reuses the overlay's existing tone colours (bad red, good green,
+   neutral cyan-blue). Only a valid observed stance draws a dot. */
+.hud-names .hud-names-stance {
+  position: absolute;
+  pointer-events: none;
+  left: calc(100% + 4px);
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 4px currentColor;
+}
+.hud-names .hud-names-stance-hostile { color: #ff5252; background: #ff5252; }
+.hud-names .hud-names-stance-ally { color: #43a047; background: #43a047; }
+.hud-names .hud-names-stance-neutral { color: #40c4ff; background: #40c4ff; }
+
 @keyframes hud-names-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

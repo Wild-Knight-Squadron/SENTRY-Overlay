@@ -730,7 +730,10 @@
         id: r.id, type: r.type, label: r.label || r.id, avatar_url: r.avatar_url,
       }));
       if (window.SentryDissemination && SentryDissemination.mergeShareSuggest) {
-        results = await SentryDissemination.mergeShareSuggest(api, q, results);
+        // Sharing and contributor pickers: hide groups the user cannot share
+        // into (shareOnly). Existing shares on an edit form are chips added
+        // from the stored report and are never filtered here.
+        results = await SentryDissemination.mergeShareSuggest(api, q, results, { shareOnly: true });
       }
       return results;
     };

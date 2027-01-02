@@ -44,6 +44,7 @@ use crate::distance_format;
 use crate::finder_file::FinderFile;
 use crate::models;
 use crate::pixel_reader::{self, PixelReader};
+use crate::pixel_reader::Letters;
 use crate::plate_finder::{FinderCandidate, PlateFinder};
 use crate::reader_file::PixelReaderFile;
 use crate::reader_quant::ReaderQuant;
@@ -179,8 +180,69 @@ fn is_plausible_handle(s: &str) -> bool {
 /// Crop the name region for one detected nameplate candidate using its
 /// predicted row edges (falling back to candidate box + name_top when edge
 /// heads are absent) and run the shipped PixelReader on that BGR crop.
-fn read_candidate_name(
-    reader: &mut PixelReader,
+/// Issue #380: when the finder reports two or more rows the candidate is also
+/// read as ONE joined strip covering every row (top cap to bottom ink), so a
+/// player name wrapped onto two lines is read as one handle instead of
+/// one-line-at-a-time fragments. The joined strip wins when it is plausible
+/// and scores at least the best single row.
+///
+/// The strip reading goes through the `NameReader` seam so the wrapped-name
+/// unit tests can substitute a synthetic reader; production always passes a
+/// real `PixelReader`, whose impl is exactly the shipped `read_name` call.
+pub(crate) trait NameReader {
+    fn read_name(&mut self, bgr: &[u8], w: i32, h: i32, ink_left: f64, ink_right: f64, cap_top: f64, unit: f64) -> Option<Letters>;
+}
+
+impl NameReader for PixelReader {
+    fn read_name(&mut self, bgr: &[u8], w: i32, h: i32, ink_left: f64, ink_right: f64, cap_top: f64, unit: f64) -> Option<Letters> {
+        PixelReader::read_name(self, bgr, w, h, ink_left, ink_right, cap_top, unit)
+    }
+}
+
+/// Read one strip through the seam and keep it only when it is a plausible
+/// handle with a finite margin at or above `MIN_NAME_MARGIN`.
+fn consider_strip<R: NameReader>(
+    reader: &mut R,
+    bgr: &[u8],
+    width: i32,
+    height: i32,
+    unit: f64,
+    ink_left: f64,
+    ink_right: f64,
+    cap_top: f64,
+) -> Option<(String, f64, f64)> {
+    if !(ink_left.is_finite() && ink_right.is_finite() && cap_top.is_finite()) {
+        return None;
+    }
+    if ink_right <= ink_left {
+        return None;
+    }
+    let letters = reader.read_name(bgr, width, height, ink_left, ink_right, cap_top, unit)?;
+    let trimmed = letters.text.trim();
+    let margin = letters.min_margin();
+    if !(is_plausible_handle(trimmed) && margin.is_finite() && margin >= MIN_NAME_MARGIN) {
+        return None;
+    }
+    Some((trimmed.to_string(), margin, letters.logp))
+}
+
+/// Keep the higher-margin read in `best` (strictly better).
+fn note_best(best: &mut Option<(String, f64, f64)>, read: Option<(String, f64, f64)>) {
+    let (name, margin, logp) = match read {
+        Some(v) => v,
+        None => return,
+    };
+    let better = match best {
+        None => true,
+        Some((_, best_m, _)) => margin > *best_m,
+    };
+    if better {
+        *best = Some((name, margin, logp));
+    }
+}
+
+fn read_candidate_name<R: NameReader>(
+    reader: &mut R,
     bgr: &[u8],
     width: i32,
     height: i32,
@@ -191,38 +253,47 @@ fn read_candidate_name(
         return None;
     }
     let mut best: Option<(String, f64, f64)> = None;
-    let mut consider = |ink_left: f64, ink_right: f64, cap_top: f64| {
-        if !(ink_left.is_finite() && ink_right.is_finite() && cap_top.is_finite()) {
-            return;
-        }
-        if ink_right <= ink_left {
-            return;
-        }
-        if let Some(letters) = reader.read_name(bgr, width, height, ink_left, ink_right, cap_top, unit) {
-            let trimmed = letters.text.trim();
-            let margin = letters.min_margin();
-            if is_plausible_handle(trimmed) && margin.is_finite() && margin >= MIN_NAME_MARGIN {
-                let better = match &best {
-                    None => true,
-                    Some((_, best_m, _)) => margin > *best_m,
-                };
-                if better {
-                    best = Some((trimmed.to_string(), margin, letters.logp));
-                }
-            }
-        }
-    };
-
     if let Some(edges) = &c.row_edges {
         if !edges.is_empty() {
             for r in edges {
-                consider(r.left, r.right, r.cap);
+                note_best(&mut best, consider_strip(reader, bgr, width, height, unit, r.left, r.right, r.cap));
+            }
+            // Issue #380: wrapped two-line (or multi-row) names. Read the
+            // rows joined top-to-bottom as one strip spanning the full
+            // candidate box: left = min row left, right = max row right,
+            // cap = the topmost row's cap. The joined read must be plausible
+            // and score at least as well as the best single row to win.
+            if edges.len() >= 2 {
+                let mut j_left = f64::INFINITY;
+                let mut j_right = f64::NEG_INFINITY;
+                let mut j_cap = f64::INFINITY;
+                let mut finite = true;
+                for r in edges {
+                    if !(r.left.is_finite() && r.right.is_finite() && r.cap.is_finite()) {
+                        finite = false;
+                        break;
+                    }
+                    j_left = j_left.min(r.left);
+                    j_right = j_right.max(r.right);
+                    j_cap = j_cap.min(r.cap);
+                }
+                if finite && j_right > j_left {
+                    let joined = consider_strip(reader, bgr, width, height, unit, j_left, j_right, j_cap);
+                    let joined_wins = match (&joined, &best) {
+                        (Some((_, jm, _)), Some((_, bm, _))) => *jm >= *bm,
+                        (Some(_), None) => true,
+                        _ => false,
+                    };
+                    if joined_wins {
+                        best = joined;
+                    }
+                }
             }
             return best;
         }
     }
     if c.name_top.is_finite() && c.w > 0.0 {
-        consider(c.x, c.x + c.w, c.name_top);
+        note_best(&mut best, consider_strip(reader, bgr, width, height, unit, c.x, c.x + c.w, c.name_top));
     }
     best
 }
@@ -428,6 +499,7 @@ mod wasm_entry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plate_finder::FinderRow;
 
     #[test]
     fn unknown_type_is_reported_not_fatal() {
@@ -470,5 +542,146 @@ mod tests {
         assert_eq!(parsed["type"], "result", "unexpected reply: {}", reply);
         let items = parsed["items"].as_array().unwrap_or_else(|| panic!("no items: {}", reply));
         assert_eq!(items.len(), 0, "blank grey must yield no items: {}", reply);
+    }
+
+    // --- Issue #380: wrapped two-line names read as one joined strip ---
+    //
+    // A synthetic NameReader stands in for the shipped PixelReader so the
+    // geometry and the joined-strip rule can be tested without the nets. It
+    // returns a fixed handle with a fixed margin for any strip, and records
+    // every ink box it was asked to read so the tests can see whether the
+    // joined strip was actually requested.
+    struct SyntheticReader {
+        text: String,
+        margin: f64,
+        boxes: Vec<(f64, f64, f64)>,
+    }
+
+    impl SyntheticReader {
+        fn new(text: &str, margin: f64) -> Self {
+            Self { text: text.to_string(), margin, boxes: Vec::new() }
+        }
+    }
+
+    impl NameReader for SyntheticReader {
+        fn read_name(
+            &mut self,
+            _bgr: &[u8],
+            _w: i32,
+            _h: i32,
+            ink_left: f64,
+            ink_right: f64,
+            cap_top: f64,
+            _unit: f64,
+        ) -> Option<Letters> {
+            self.boxes.push((ink_left, ink_right, cap_top));
+            Some(Letters {
+                text: self.text.clone(),
+                logp: -self.margin,
+                margins: vec![self.margin],
+                o0: Vec::new(),
+            })
+        }
+    }
+
+    fn candidate_with_rows(rows: Vec<FinderRow>) -> FinderCandidate {
+        FinderCandidate {
+            score: 1.0,
+            cell_y: 0,
+            cell_x: 0,
+            x: 100.0,
+            y: 100.0,
+            w: 200.0,
+            h: 40.0,
+            speed_group: false,
+            rows: rows.len() as i32,
+            name_top: f64::NAN,
+            dist_right: f64::NAN,
+            row_edges: Some(rows),
+        }
+    }
+
+    fn row(left: f64, right: f64, cap: f64) -> FinderRow {
+        FinderRow { left, right, cap, left_found: true, right_found: true }
+    }
+
+    #[test]
+    fn wrapped_two_line_name_yields_the_joined_handle() {
+        // Two rows: the finder saw one name wrapped onto two lines. The
+        // joined strip (min left, max right, top cap) must be read and, with
+        // an equal-or-better margin, win over the single-row fragments.
+        let c = candidate_with_rows(vec![
+            row(110.0, 180.0, 100.0),
+            row(115.0, 200.0, 120.0),
+        ]);
+        let mut reader = SyntheticReader::new("SynthPilotA", 5.0);
+        let read = read_candidate_name(&mut reader, &[], 1920, 1080, 12.0, &c);
+        let (name, margin, _logp) = read.expect("a two-row candidate must produce a read");
+        assert_eq!(name, "SynthPilotA");
+        assert!(margin >= MIN_NAME_MARGIN);
+        // The joined strip must have been requested: left = min row left,
+        // right = max row right, cap = topmost row's cap.
+        assert!(
+            reader.boxes.contains(&(110.0, 200.0, 100.0)),
+            "the joined strip (110..200, cap 100) must be read; boxes: {:?}",
+            reader.boxes
+        );
+    }
+
+    #[test]
+    fn single_line_name_is_unchanged() {
+        // One row: no joined strip is read (the join needs >= 2 rows), and
+        // the single-row read still wins exactly as before.
+        let c = candidate_with_rows(vec![row(110.0, 180.0, 100.0)]);
+        let mut reader = SyntheticReader::new("SynthPilotB", 5.0);
+        let read = read_candidate_name(&mut reader, &[], 1920, 1080, 12.0, &c);
+        let (name, _margin, _logp) = read.expect("a one-row candidate must produce a read");
+        assert_eq!(name, "SynthPilotB");
+        assert_eq!(reader.boxes.len(), 1, "a single row must be read exactly once: {:?}", reader.boxes);
+        assert_eq!(reader.boxes[0], (110.0, 180.0, 100.0));
+    }
+
+    #[test]
+    fn implausible_joined_read_falls_back_to_the_single_row() {
+        // The joined strip is read but comes back implausible (not a handle),
+        // while each single row reads a valid handle. The single row must win.
+        let c = candidate_with_rows(vec![
+            row(110.0, 180.0, 100.0),
+            row(115.0, 200.0, 120.0),
+        ]);
+        // Joined strip width = 200 - 110 = 90; single rows are 70 and 85.
+        // A reader that returns garbage only for the wide joined strip
+        // proves the fallback: the joined read is rejected, the best single
+        // row (margin 5.0 at 70 wide, or 4.0 at 85 wide) wins.
+        struct FallbackReader;
+        impl NameReader for FallbackReader {
+            fn read_name(&mut self, _bgr: &[u8], _w: i32, _h: i32, ink_left: f64, ink_right: f64, _cap_top: f64, _unit: f64) -> Option<Letters> {
+                let width = ink_right - ink_left;
+                if width > 88.0 {
+                    // The joined strip: implausible handle (space is not a
+                    // handle character), so it must be rejected.
+                    Some(Letters { text: "bad name!".to_string(), logp: -5.0, margins: vec![5.0], o0: Vec::new() })
+                } else {
+                    // Single rows: a valid handle with a solid margin.
+                    Some(Letters { text: "SynthPilotD".to_string(), logp: -5.0, margins: vec![5.0], o0: Vec::new() })
+                }
+            }
+        }
+        let mut reader = FallbackReader;
+        let read = read_candidate_name(&mut reader, &[], 1920, 1080, 12.0, &c);
+        let (name, _margin, _logp) = read.expect("the single rows must still produce a read");
+        assert_eq!(name, "SynthPilotD", "the implausible joined read must fall back to the single row");
+    }
+
+    #[test]
+    fn blank_frame_yields_no_reads() {
+        // A candidate with no rows reads nothing; the blank-frame path in
+        // `handle` never reaches read_candidate_name, so this guards the
+        // rows<=0 early return the joined-strip logic relies on.
+        let c = candidate_with_rows(vec![]);
+        let mut reader = SyntheticReader::new("SynthPilotC", 5.0);
+        let read = read_candidate_name(&mut reader, &[], 1920, 1080, 12.0, &c);
+        assert!(read.is_none(), "a zero-row candidate must not read");
+        assert!(reader.boxes.is_empty(), "no strip must be read for a zero-row candidate");
     }
 }

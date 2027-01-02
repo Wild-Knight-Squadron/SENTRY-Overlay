@@ -88,6 +88,9 @@ function createSentryOverlayApi(ipcRenderer, extra) {
     retrySentry: () => ipcRenderer.invoke("data:retry-sentry"),
     copyDebugInfo: () => ipcRenderer.invoke("data:debug-info"),
     recordContacts: (handles) => ipcRenderer.invoke("contacts:seen", handles),
+    // : local-only plate-stance bookkeeping for the contact rows.
+    // recordStances([]) clears the lookup when the reader stops.
+    recordStances: (items) => ipcRenderer.invoke("contacts:stances", items),
     clearContacts: () => ipcRenderer.invoke("contacts:clear"),
     clearParty: () => ipcRenderer.invoke("contacts:clear-party"),
     ignoreContact: (row) => ipcRenderer.invoke("contacts:ignore", row),
@@ -171,9 +174,11 @@ function createSentryOverlayApi(ipcRenderer, extra) {
     hudState: () => ipcRenderer.invoke("hud:state"),
     // 0.1.137 (ticket 1008): per-resolution widget layout book. The overlay
     // reads the layout for its current key and writes edits under that key
-    // only; hudLayoutByKeyEvent pushes the book so open windows stay in sync.
+    // only; opts.structural (an add/remove/bind/convert/rename) also updates
+    // the fallback hudLayout in the same main-process operation ().
+    // hudLayoutByKeyEvent pushes the book so open windows stay in sync.
     hudLayoutState: () => ipcRenderer.invoke("hudLayout:get"),
-    setHudLayoutFor: (key, layout) => ipcRenderer.invoke("hudLayout:set", { key, layout }),
+    setHudLayoutFor: (key, layout, opts) => ipcRenderer.invoke("hudLayout:set", { key, layout, structural: Boolean(opts && opts.structural) }),
     onHudLayoutByKeyEvent: (handler) => {
       const wrapped = (_event, payload) => handler(payload);
       ipcRenderer.on("hudLayout:by-key", wrapped);

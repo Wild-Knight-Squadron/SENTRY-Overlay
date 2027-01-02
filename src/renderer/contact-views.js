@@ -401,6 +401,15 @@
         type,
         party: !!(c.party || c.partyShip),
         hostile: !!c.hostile,
+        // Issue : the observed nameplate stance carried by the reader
+        // ("hostile" | "ally" | "neutral"), exposed locally on roster rows
+        // for the saved-view/contact-list filters ( builds on this).
+        // Absent/unknown stays unknown; the manual `hostile` flag above is
+        // a separate, untouched field.
+        plateStance:
+          c.plateStance === "hostile" || c.plateStance === "ally" || c.plateStance === "neutral"
+            ? c.plateStance
+            : null,
         org: c.main_org,
         orgs: c.orgs?.length ? c.orgs : c.main_org ? [c.main_org] : [],
         rank: c.org_rank,

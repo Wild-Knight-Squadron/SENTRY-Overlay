@@ -1,6 +1,6 @@
 # Game telemetry and local warnings
 
-In 0.1.141, open **Options → Game telemetry** in the control panel. This reader is independent of **Reader & inputs**, which controls screen recognition and Game.log. Both readers default to off. Game telemetry is read-only and is never shared, uploaded or streamed elsewhere.
+In 0.1.143, open **Options → Game telemetry** in the control panel. This reader is independent of **Reader & inputs**, which controls screen recognition and Game.log. Both readers default to off. Game telemetry is read-only and is never shared, uploaded or streamed elsewhere.
 
 ## Set up the local reader
 
@@ -44,8 +44,8 @@ The discovery code checks these files in the channel folder. It opens small regu
 | File | Relevant settings |
 | --- | --- |
 | `USER/Client/0/Profiles/default/attributes.xml` | `GameTelemetryEnabled` as an attribute or a name/value entry. A recognized profile value takes precedence over the configuration file. |
-| `user.cfg` (case insensitive) | `[HOSTNAME]`, then `[HOSTNAME]`. Accepted flags include 1/0, true/false, yes/no and on/off. |
-| Same configuration file | Port precedence is `[HOSTNAME]`, `[HOSTNAME]`, then a local `[HOSTNAME]` with a port. Underscore spellings such as `GRPC_CLIENT_SERVER_PORT` are also recognized in this file. |
+| `user.cfg` (case insensitive) | `server.game.telemetry.enabled`, then `grpc.client.server.enabled`. Accepted flags include 1/0, true/false, yes/no and on/off. |
+| Same configuration file | Port precedence is `server.game.telemetry.port`, `grpc.client.server.port`, then a local `grpc.client.server.address` with a port. Underscore spellings such as `GRPC_CLIENT_SERVER_PORT` are also recognized in this file. |
 
 Missing or unrecognized enable flags mean **unknown**. The saved value is evidence about the selected installation. The game may override it at runtime. SENTRY uses the game's default local telemetry port if no port setting is present. A malformed or out-of-range explicit port or nonlocal legacy address without a higher-priority port stops the connection.
 

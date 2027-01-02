@@ -26,7 +26,7 @@ assert.strictEqual(path.normalize(pkgPath), path.normalize(path.join(root, "pack
 const pkg = require(pkgPath);
 assert.ok(pkg.version, "package.json version");
 assert.strictEqual(require(path.join(fromMain, "../../package.json")).version, pkg.version);
-assert.strictEqual(pkg.version, "0.1.141");
+assert.strictEqual(pkg.version, "0.1.143");
 const lock = JSON.parse(fs.readFileSync(path.join(root, "package-lock.json"), "utf8"));
 assert.strictEqual(lock.version, pkg.version);
 assert.strictEqual(lock.packages[""].version, pkg.version);
@@ -41,7 +41,7 @@ for (const page of fs.readdirSync(renderer).filter((file) => file.endsWith(".htm
 }
 
 const indexHtml = fs.readFileSync(path.join(root, "src/renderer/index.html"), "utf8");
-assert.ok(indexHtml.includes("?v=0.1.141"), "renderer cache-bust matches package version");
+assert.ok(indexHtml.includes("?v=0.1.143"), "renderer cache-bust matches package version");
 
 assert.ok(!mainJs.includes("createHudWindow"), "the old full-screen name-tag window is retired (OPT-138-15)");
 assert.ok(!mainJs.includes('"hud.html"'), "main.js no longer loads the retired hud.html");

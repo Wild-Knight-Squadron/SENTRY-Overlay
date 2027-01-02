@@ -44,10 +44,10 @@ assert.deepStrictEqual(OverlayConfig.normalize(), {
   nameReader: {
     enabled: true,
     types: {
-      globalChat: { enabled: true, fields: ["mainOrg"], anchor: "top", layout: "stacked", gapPx: 4 },
-      party: { enabled: true, fields: ["mainOrg", "intelTags"], anchor: "top", layout: "stacked", gapPx: 4 },
-      target: { enabled: true, fields: ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities"], anchor: "right", layout: "stacked", gapPx: 4 },
-      nearby: { enabled: false, fields: ["mainOrg"], anchor: "top", layout: "stacked", gapPx: 4 },
+      globalChat: { enabled: true, fields: ["mainOrg"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 },
+      party: { enabled: true, fields: ["mainOrg", "intelTags"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 },
+      target: { enabled: true, fields: ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities"], stanceMarker: false, anchor: "right", layout: "stacked", gapPx: 4 },
+      nearby: { enabled: false, fields: ["mainOrg"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 },
     },
   },
   communityReputation: {
@@ -68,7 +68,7 @@ assert.strictEqual(OverlayConfig.DEFAULTS.configWindow.x, 0.7);
 assert.strictEqual(OverlayConfig.DEFAULTS.configWindow.y, 0.1);
 assert.strictEqual(OverlayConfig.DEFAULTS.nameReader.enabled, true);
 assert.deepStrictEqual(OverlayConfig.TYPE_IDS, ["globalChat", "party", "target", "nearby"]);
-assert.deepStrictEqual(OverlayConfig.FIELD_IDS, ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities", "rank", "party", "ship", "mapped", "nLinks", "time", "location", "communityReputation", "communityTags"]);
+assert.deepStrictEqual(OverlayConfig.FIELD_IDS, ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities", "rank", "party", "ship", "mapped", "nLinks", "time", "location", "communityReputation", "communityTags", "stance"]);
 assert.deepStrictEqual(OverlayConfig.WIDGET_IDS, ["contacts", "feed"]);
 assert.deepStrictEqual(OverlayConfig.DEFAULT_WIDGETS, ["contacts", "feed"]);
 

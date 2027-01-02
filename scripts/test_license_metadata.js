@@ -44,10 +44,18 @@ assert(lic.trimStart().startsWith('GNU GENERAL PUBLIC LICENSE'),
   'LICENSE starts with "GNU GENERAL PUBLIC LICENSE"');
 assert(lic.includes('Version 3'), 'LICENSE contains "Version 3"');
 
-// Owner-identifier denylist: only from DENYLIST_FILE.
+// Owner-identifier denylist: only from DENYLIST_FILE. REQUIRE_DENYLIST=1
+// (carried over from the superseded PR ) turns a missing/empty denylist
+// file into a hard failure instead of a SKIP, so a release check can never
+// silently pass without the private denylist present.
 const denyPath = process.env.DENYLIST_FILE;
+const requireDenylist = process.env.REQUIRE_DENYLIST === '1';
 if (denyPath && fs.existsSync(denyPath)) {
   const tokens = fs.readFileSync(denyPath, 'utf8').split(/\s+/).filter(Boolean);
+  if (requireDenylist && tokens.length === 0) {
+    failed++;
+    console.error('FAIL: REQUIRE_DENYLIST=1 but DENYLIST_FILE has no active tokens');
+  }
   const targets = { 'package.json': pkgRaw, 'electron-builder.yml': eb };
   tokens.forEach((token, i) => {
     for (const [name, text] of Object.entries(targets)) {
@@ -56,6 +64,9 @@ if (denyPath && fs.existsSync(denyPath)) {
     }
   });
   console.log(`Checked ${tokens.length} denylist entries from DENYLIST_FILE against package.json and electron-builder.yml`);
+} else if (requireDenylist) {
+  failed++;
+  console.error('FAIL: REQUIRE_DENYLIST=1 but DENYLIST_FILE is not set or the file does not exist');
 } else {
   console.log('SKIP: DENYLIST_FILE not set or not found; owner-identifier checks not run');
 }

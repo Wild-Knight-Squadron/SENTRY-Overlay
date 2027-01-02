@@ -2,9 +2,9 @@
 
 SENTRY Overlay is a desktop companion for Star Citizen. Track players and ships in the control panel and keep only the information you need over the game.
 
-## 0.1.141 stable release
+## 0.1.143 development release
 
-This is the stable release source. For a published build, use **Releases** in the public SENTRY-Overlay repository. Stable follows full releases. Development release also offers development releases. Staging does not change either channel.
+This is the source of the 0.1.143 development release. The current stable release is 0.1.141. For a published build, use **Releases** in the public SENTRY-Overlay repository. Stable follows full releases. Development release also offers development releases. Staging does not change either channel.
 
 - **Contacts** opens the Roster. Choose Views for fields and filters, Manual links to connect players and ships, In flight for HUD lists, or Table for the detailed grid.
 - **Options** has a setting finder (**Ctrl+F**). Choose **Roster & ships** for desktop contacts, **In-flight lists** for the HUD or **Contact table** for grid columns.
@@ -41,7 +41,7 @@ Build the Windows updater ZIP on Linux or Windows.
 npm run pack:win -- --publish never
 ```
 
-Artifact: `dist/sentry-overlay-0.1.141-win-x64.zip`
+Artifact: `dist/sentry-overlay-0.1.143-win-x64.zip`
 
 Linux x64 AppImage, deb, rpm, and tar.gz (maintain alongside Windows):
 
@@ -49,7 +49,7 @@ Linux x64 AppImage, deb, rpm, and tar.gz (maintain alongside Windows):
 npm run pack:linux -- --publish never
 ```
 
-Artifacts: `dist/sentry-overlay-0.1.141-linux-x64.AppImage`, `.deb`, `.rpm`, and `.tar.gz`. Protocol `sentry-overlay://` is registered on both platforms. See `docs/LINUX.md`.
+Artifacts: `dist/sentry-overlay-0.1.143-linux-x64.AppImage`, `.deb`, `.rpm`, and `.tar.gz`. Protocol `sentry-overlay://` is registered on both platforms. See `docs/LINUX.md`.
 
 ## Documentation
 

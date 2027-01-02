@@ -1645,6 +1645,9 @@ function infoLinesForTag(tag) {
     orgRecords: tag.orgRecords,
     reputation: wantsRep ? (tag.reputation || null) : null,
     reputationOptions,
+    // Issue : the observed plate stance from the reader's local
+    // lookup (the tag carries it when the plate confirmed).
+    plateStance: tag.plateStance || null,
     fields,
   }) || [];
 }
@@ -2000,6 +2003,14 @@ async function paintReaderStuckHud() {
   } catch { /* ignore */ }
 }
 
+// (SENTRY-Overlay-Source): when the reader stops, the local in-memory
+// plate-stance lookup on the contact rows is cleared with it (the reader
+// host reports the stop with an empty stance record; best effort only).
+async function reportReaderStanceStop() {
+  if (!IS_READER_HOST || !native || typeof native.recordStances !== "function") return;
+  try { await native.recordStances([]); } catch { /* best effort */ }
+}
+
 async function setScanner(enabled, opts) {
   const fromRemote = Boolean(opts && opts.fromRemote);
   if (!IS_READER_HOST) {
@@ -2024,11 +2035,13 @@ async function setScanner(enabled, opts) {
       await native.setHudEnabled(false);
     }
     await NameReader.stop();
+    await reportReaderStanceStop();
     return;
   }
   setScanState(enabled ? "Reader starting…" : "");
   if (!enabled) {
     await NameReader.stop();
+    await reportReaderStanceStop();
     // 0.1.140 (DEV-NEXT-TAG-1): scanner off -> clear the tag retention
     // with everything else.
     cancelOrgRecordsRedraw();
@@ -2528,6 +2541,7 @@ async function syncNavcom() {
       await resumeReaderIfEnabled();
     } else if (!state.readerAllowed && typeof NameReader !== "undefined" && NameReader.isRunning && NameReader.isRunning()) {
       await NameReader.stop();
+      await reportReaderStanceStop();
     }
     // Legal R1: sign-out or revoke must invalidate in-flight passes, cancel
     // pending redraws, clear cached intel, and clear on-screen tags.
@@ -2594,6 +2608,7 @@ async function onGameRunningChanged(running) {
   // starts the reader again when the game runs.
   if (typeof NameReader !== "undefined" && NameReader.isRunning && NameReader.isRunning()) {
     await NameReader.stop();
+    await reportReaderStanceStop();
     setScanState("Reader waiting for game");
   }
 }

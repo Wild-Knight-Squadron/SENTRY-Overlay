@@ -182,7 +182,7 @@ function ensureConfigWindow() {
   };
   state.panelMount = Panel.mount(configBody, api, {
     onView: (view) => { state.panelView = view; paintConfigWindow(); },
-    onAddWidget: (type) => addType(type),
+    onAddWidget: (type, opts) => addType(type, opts),
     onRemoveWidget: (type) => removeType(type),
   });
 }
@@ -236,13 +236,30 @@ function onConfigWindowPointerUp(event) {
   }
 }
 
-function persistLayout() {
+// review finding 1: persistLayout() decides what the write touches.
+// structural:true runs after add/remove/bind/convert/rename - the widget
+// set changed, so every other known key is synced to the same set (each
+// key keeps its own boxes). Plain moves/resizes/opacity pass nothing and
+// only rewrite the current key, which is what the per-resolution book is
+// for. syncLayoutBook performs the writes.
+async function persistLayout(opts) {
   state.layout = Hud.serializeLayout({ ...state.layout, host: hostBox() });
-  // 0.1.137 (ticket 1008): edits are stored under the current resolution's
-  // key only. Writing the single fractional hudLayout would clobber every
-  // other resolution, so the generic settings patch is not used here.
-  if (native && native.setHudLayoutFor && state.layoutKey) {
-    native.setHudLayoutFor(state.layoutKey, state.layout);
+  const structural = Boolean(opts && opts.structural);
+  if (native && native.setHudLayoutFor) {
+    if (state.layoutKey) {
+      await syncLayoutBook(state.layout, { structural });
+      return;
+    }
+    // No layout key yet: route through the same hudLayout:set channel with
+    // the structural flag, so the fallback write happens in the main process
+    // in the same operation ( round 4). setHudLayoutFor with an empty
+    // key is rejected by main, so the settings write stays as the fallback
+    // for bridges that do not accept the flag.
+    const written = await Promise.resolve(native.setHudLayoutFor("", state.layout, { structural }))
+      .catch(() => false);
+    if (!written && native.setSettings) {
+      native.setSettings({ hudLayout: state.layout });
+    }
     return;
   }
   if (native && native.setSettings) {
@@ -250,9 +267,53 @@ function persistLayout() {
   }
 }
 
+// Write the current layout under its own key and sync every other known
+// key's widget set to it (each key keeps its own boxes). structural:true
+// runs after add/remove/bind/convert/rename, where the widget set - not
+// just the position - changed; it also updates the fallback hudLayout so a
+// newly seen monitor (or an old install) never reads a stale set, and an
+// intentionally emptied layout (every widget removed) stays empty there
+// too. Plain moves/resizes pass false and only rewrite the current key.
+async function syncLayoutBook(layout, opts) {
+  const syncSet = Boolean(opts && opts.structural);
+  const structural = syncSet;
+  const book = state.layoutBook && typeof state.layoutBook === "object" ? state.layoutBook : {};
+  const writes = [];
+  if (syncSet) {
+    for (const key of Object.keys(book)) {
+      if (key === state.layoutKey) continue;
+      const stored = book[key];
+      if (!stored || !Array.isArray(stored.items)) continue;
+      writes.push(Promise.resolve(native.setHudLayoutFor(key, Hud.serializeLayout(
+        Hud.syncWidgetSet(stored, layout, hostBox()),
+      ), { structural: false })).catch(() => { /* a failed sync retries on the next structural change */ }));
+    }
+  }
+  writes.push(Promise.resolve(native.setHudLayoutFor(state.layoutKey, layout, { structural })).catch(() => { /* keep last */ }));
+  // The fallback hudLayout is now written by the main process inside the
+  // structural hudLayout:set operation (the preload forwards opts.structural),
+  // so no separate settings write happens here anymore ( round 4).
+  await Promise.all(writes);
+  // Keep the local book in step so the next sync starts from fresh stored
+  // layouts (the hudLayout:by-key broadcast also updates it, but the local
+  // copy must not lag inside this session).
+  const nextBook = { ...(state.layoutBook && typeof state.layoutBook === "object" ? state.layoutBook : {}) };
+  nextBook[state.layoutKey] = layout;
+  if (syncSet) {
+    for (const key of Object.keys(nextBook)) {
+      if (key === state.layoutKey) continue;
+      if (nextBook[key] && Array.isArray(nextBook[key].items)) {
+        nextBook[key] = Hud.serializeLayout(Hud.syncWidgetSet(nextBook[key], layout, hostBox()));
+      }
+    }
+  }
+  state.layoutBook = nextBook;
+  if (syncSet && state.settings) state.settings.hudLayout = layout;
+}
+
 // 0.1.137 (ticket 1008): pick the layout for a resolution key. A known key
 // restores that key's stored layout; an unknown key (or no key while the
-// game is not attached) starts from the default layout for the host size.
+// game is not attached) starts from the shared widget set for the host size.
 // The stored layouts are fractional, so they survive resolution and
 // aspect-ratio changes within the same key.
 function layoutForCurrentKey() {
@@ -262,13 +323,30 @@ function layoutForCurrentKey() {
   if (stored && Array.isArray(stored.items)) {
     return Hud.withDefaults(stored, host);
   }
-  // Never seen this resolution: defaults for this host size. The caller
-  // persists under the new key on the first edit, so another key is never
-  // overwritten by starting a new one. Without a key at all (no key ever
-  // reported) the saved single fractional layout stays the fallback.
-  if (!state.layoutKey && state.settings.hudLayout) {
-    return Hud.withDefaults(state.settings.hudLayout, host);
+  // review finding 1 (round 3 completed): a newly seen monitor gets the
+  // CURRENT widget set, with every binding, custom name and setting intact
+  // and only the boxes re-computed for this host size. Candidates run oldest
+  // to newest - the saved fallback, then every stored key - and the newest
+  // non-empty candidate wins (Hud.pickWidgetLayout),
+  // so a stale fallback can never override the live keyed layouts again.
+  // A stored layout whose items were all removed on purpose stays empty
+  // (the known-key branch above honors it; pickWidgetLayout also keeps an
+  // all-empty candidate set empty instead of re-populating defaults).
+  const candidates = [];
+  if (state.settings.hudLayout && Array.isArray(state.settings.hudLayout.items)) {
+    candidates.push(state.settings.hudLayout);
   }
+  if (book) {
+    for (const key of Object.keys(book)) {
+      if (key === state.layoutKey) continue;
+      candidates.push(book[key]);
+    }
+  }
+  const picked = Hud.pickWidgetLayout(candidates, host);
+  if (picked) return picked;
+  // Nothing known anywhere: defaults for this host size. The caller persists
+  // under the new key on the first edit, so another key is never overwritten
+  // by starting a new one.
   return Hud.withDefaults(null, host);
 }
 
@@ -306,13 +384,71 @@ function feedToast(row) {
 
 function itemInner(item, model) {
   if (item.type === "contacts") {
+    // (multiple contact lists 1/4): a contact widget bound to a saved
+    // view (viewId) draws that view's filtered roster through the same
+    // ContactViews.selectIn path as the fixed stacks, inside its own panel.
+    // An unresolved binding (invalid or duplicate viewId, review finding 6)
+    // renders an empty list with a warning, never the main list.
+    const bound = item.viewId || item.viewState === Hud.VIEW_STATE_UNRESOLVED;
+    if (bound) {
+      if (item.viewState === Hud.VIEW_STATE_UNRESOLVED || !item.viewId) {
+        return state.editor
+          ? `<header class="ingame-panel-head">Contacts</header><p class="ingame-empty">View binding could not be resolved</p>`
+          : "";
+      }
+      // No early empty return here: the missing-view check below must run
+      // even with no contacts, so config mode can warn about a missing view
+      // and show its placeholder (review round 4, finding 2). Play mode
+      // hides an empty list through the render() contact guard instead.
+      const cfg = model && model.cfg;
+      if (!cfg) {
+        // No projection yet: treat the view as unresolved in config mode and
+        // stay hidden in play mode.
+        return state.editor
+          ? `<header class="ingame-panel-head">Contacts</header><p class="ingame-empty">View not found</p>`
+          : "";
+      }
+      const views = ContactViews.withRowLists(cfg.views, model.rows);
+      const v = cfg.views.find((row) => row.id === item.viewId);
+      if (!v) {
+        // A missing referenced view renders an empty list with an editor
+        // warning (never every contact), review finding 5.
+        return state.editor
+          ? `<header class="ingame-panel-head">Contacts</header><p class="ingame-empty">View not found</p>`
+          : "";
+      }
+      const rows = ContactViews.selectIn(v, model.rows, views);
+      const body = window.FlightViews
+        ? window.FlightViews.rail(v.name, rows, v.fields, v.limit, false, false)
+        : "";
+      // Config mode shows a placeholder when there are no matches; play
+      // mode hides an empty list (rail() returns "" for an empty roster or
+      // a zero limit), review finding 5.
+      if (body) return body;
+      return state.editor
+        ? `<header class="ingame-panel-head">${escapeHtml(v.name)}</header><p class="ingame-empty">No matching contacts</p>`
+        : "";
+    }
+    // Unbound: the ORIGINAL main contacts widget (legacy id "contacts", or
+    // the first unbound contacts item) keeps the primary rail. Its optional
+    // custom name ( review finding 4) titles the widget, but an unnamed
+    // widget renders the rail ALONE, exactly as the original list rendered
+    // it: private main draws no header above the primary rail, and the
+    // default "Contacts" header belongs only to the fallback renderings
+    // (chip list and "no matching rows"), review round 5.
+    const nameHeader = item.name
+      ? `<header class="ingame-panel-head">${escapeHtml(item.name)}</header>`
+      : "";
     if (model && state.contacts.length) {
       const rail = window.FlightViews.primary(model);
-      return rail || (state.editor ? '<p class="ingame-empty">Contacts · no matching rows</p>' : "");
+      if (rail) return nameHeader + rail;
+      return state.editor
+        ? `${nameHeader}<header class="ingame-panel-head">Contacts</header><p class="ingame-empty">Contacts · no matching rows</p>`
+        : "";
     }
     const chips = (state.contacts || []).map(contactChip).filter(Boolean);
     const empty = chips.length ? "" : `<p class="ingame-empty">No contacts yet</p>`;
-    return `<header class="ingame-panel-head">Contacts</header><ul class="ingame-chip-list">${chips.join("")}</ul>${empty}`;
+    return `${nameHeader}<header class="ingame-panel-head">Contacts</header><ul class="ingame-chip-list">${chips.join("")}</ul>${empty}`;
   }
   const keyOf = (row) => (Feed && Feed.eventKey ? Feed.eventKey(row) : String(row.id || ""));
   state.seenAt = Hud.rememberSeen(state.seenAt, state.feed, { keyOf });
@@ -363,6 +499,9 @@ function render() {
     if (!state.editor && flight) {
       if (!state.attached || !state.settings.hudEnabled) return "";
       const body = itemInner(item, model);
+      // review finding 5: an empty list stays hidden in play mode -
+      // including a bound widget whose rail() returns nothing (no matches
+      // or a zero row limit) and an unresolved view binding.
       if (!body || (item.type === "contacts" && !state.contacts.length)) return "";
       const cls = item.type === "contacts" ? "flight-main" : "flight-feed";
       const scale = Hud.widgetSizePct(item) / 100;
@@ -386,8 +525,14 @@ function render() {
   // position with the per-type settings, never interactive.
   if (flight && !state.editor) {
     if (state.attached && state.settings.hudEnabled) {
-      const item = state.layout.items.find((i) => i.type === "contacts" && active(i));
-      if (item) flight.stacks(stage, model, item, host, Hud.itemOpacity(item, "play"));
+      // review finding 3: the fixed side stacks hang off the ORIGINAL
+      // main contacts widget (legacy id "contacts") only. When it has been
+      // removed they stay hidden, even when other contact widgets exist;
+      // when it sits later in the item list it still anchors the stacks.
+      const item = Hud.mainContactsItem ? Hud.mainContactsItem(state.layout) : null;
+      // : bound views render inside their widget; the stacks only draw
+      // the views not bound to a placed widget.
+      if (item && active(item)) flight.stacks(stage, model, item, host, Hud.itemOpacity(item, "play"), state.layout);
       flight.labels(stage, state, model, host);
     }
   } else if (!flight) paintNames();
@@ -485,11 +630,34 @@ function onPointerDown(event) {
     event.preventDefault();
     const item = state.layout.items.find((i) => i.id === remove.getAttribute("data-remove"));
     if (!item) return;
-    if (native?.patchOverlayConfig) {
+    if (native?.patchOverlayConfig && item.type !== "contacts") {
+      // Feed and any future single-instance types keep the old behavior:
+      // removing the widget clears the type from the shared widget list so
+      // the control panel's Add/Remove buttons stay in sync.
       const current = state.overlayConfig?.widgets || state.layout.items.map((i) => i.type);
       const widgets = current.filter((type) => type !== item.type);
       native.patchOverlayConfig({ overlayConfig: { widgets } }).then(() => removeType(item.type)).catch(() => render());
-    } else removeType(item.type);
+      return;
+    }
+    // : a contact widget is removed by its own id only; other contact
+    // widgets (possibly bound to other views) stay on the layout. Review
+    // finding 7: when this was the LAST contacts widget, the shared widget
+    // list loses "contacts" too, so the control panel and the saved layout
+    // never disagree.
+    state.layout = Hud.removeItem(state.layout, item.id);
+    const stillThere = state.layout.items.some((row) => row.type === "contacts");
+    if (!stillThere && native?.patchOverlayConfig) {
+      const current = state.overlayConfig?.widgets || state.layout.items.map((i) => i.type);
+      if (current.includes("contacts")) {
+        const widgets = current.filter((type) => type !== "contacts");
+        persistLayout({ structural: true });
+        native.patchOverlayConfig({ overlayConfig: { widgets } }).catch(() => { /* panel sync only */ });
+        render();
+        return;
+      }
+    }
+    persistLayout({ structural: true });
+    render();
     return;
   }
   const panel = event.target.closest(".ingame-panel");
@@ -600,19 +768,54 @@ function onWidgetSetting(event) {
   persistLayout();
 }
 
-function addType(type) {
-  state.layout = Hud.addItem(state.layout, type, hostBox());
-  persistLayout();
+function addType(type, opts) {
+  // (multiple contact lists 1/4): contacts may be placed more than
+  // once; Hud.addItem refuses the second feed but accepts extra contact
+  // widgets, optionally bound to a saved view (opts.viewId). Adding is a
+  // structural change: the widget set syncs to every known monitor key.
+  state.layout = Hud.addItem(state.layout, type, hostBox(), opts);
+  persistLayout({ structural: true });
   render();
+}
+
+// review finding 2: convert one legacy side view into an independent
+// contact widget. The converted widget renders the view through the normal
+// bound-widget path; the fixed left/right stacks stop drawing that view
+// (flight-views.boundViewIds), so it renders exactly once. Conversion is a
+// structural change and syncs to every known monitor key. Returns true when
+// the layout gained the widget, false when the view is unknown, invalid or
+// already converted on this layout.
+function convertViewToWidget(viewId) {
+  const result = Hud.convertViewToWidget(state.layout, viewId, hostBox());
+  if (!result) return false;
+  state.layout = result.layout;
+  persistLayout({ structural: true });
+  render();
+  return true;
 }
 
 // 0.1.138 (ticket 1084): the panel's widget Remove mirrors the old
 // catalog remove button (same layout path as the per-widget × button).
+// For a type that may appear more than once (contacts, ) remove the
+// first placed widget only; the rest stay until their own × is used.
+// Review finding 7: removing the LAST contacts widget also drops "contacts"
+// from the shared widget list so the control panel stays in sync.
 function removeType(type) {
   const item = (state.layout.items || []).find((row) => row.type === type || row.id === type);
   if (!item) return;
   state.layout = Hud.removeItem(state.layout, item.id);
-  persistLayout();
+  const stillThere = state.layout.items.some((row) => row.type === type);
+  if (!stillThere && type === "contacts" && native?.patchOverlayConfig) {
+    const current = state.overlayConfig?.widgets || state.layout.items.map((i) => i.type);
+    if (current.includes("contacts")) {
+      const widgets = current.filter((widget) => widget !== "contacts");
+      persistLayout({ structural: true });
+      native.patchOverlayConfig({ overlayConfig: { widgets } }).catch(() => { /* panel sync only */ });
+      render();
+      return;
+    }
+  }
+  persistLayout({ structural: true });
   render();
 }
 

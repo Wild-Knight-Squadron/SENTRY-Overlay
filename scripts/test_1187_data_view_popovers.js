@@ -74,8 +74,8 @@ assert.ok(pops.includes("function onGear(") === false, "onGear not duplicated in
 
 // 3) Load order: the new file loads before data-view.js with the same ?v= query.
 const html = read("src/renderer/intel-streams.html");
-const popsIdx = html.indexOf('src="data-view-popovers.js?v=0.1.141"');
-const dvIdx = html.indexOf('src="data-view.js?v=0.1.141"');
+const popsIdx = html.indexOf('src="data-view-popovers.js?v=0.1.143"');
+const dvIdx = html.indexOf('src="data-view.js?v=0.1.143"');
 assert.ok(popsIdx > 0, "intel-streams.html loads data-view-popovers.js");
 assert.ok(dvIdx > 0, "intel-streams.html loads data-view.js");
 assert.ok(popsIdx < dvIdx, "data-view-popovers.js loads BEFORE data-view.js");

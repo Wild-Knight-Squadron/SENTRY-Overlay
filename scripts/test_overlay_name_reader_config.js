@@ -42,13 +42,13 @@ assert.strictEqual(OverlayConfig.SCHEMA_VERSION, 4);
   const types = defaults.nameReader.types;
   assert.deepStrictEqual(Object.keys(types), ["globalChat", "party", "target", "nearby"]);
   assert.deepStrictEqual(types.globalChat,
-    { enabled: true, fields: ["mainOrg"], anchor: "top", layout: "stacked", gapPx: 4 });
+    { enabled: true, fields: ["mainOrg"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 });
   assert.deepStrictEqual(types.party,
-    { enabled: true, fields: ["mainOrg", "intelTags"], anchor: "top", layout: "stacked", gapPx: 4 });
+    { enabled: true, fields: ["mainOrg", "intelTags"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 });
   assert.deepStrictEqual(types.target,
-    { enabled: true, fields: ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities"], anchor: "right", layout: "stacked", gapPx: 4 });
+    { enabled: true, fields: ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities"], stanceMarker: false, anchor: "right", layout: "stacked", gapPx: 4 });
   assert.deepStrictEqual(types.nearby,
-    { enabled: false, fields: ["mainOrg"], anchor: "top", layout: "stacked", gapPx: 4 });
+    { enabled: false, fields: ["mainOrg"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 });
 }
 
 // ─── 2. invalid values are corrected ───
@@ -124,7 +124,7 @@ assert.strictEqual(OverlayConfig.SCHEMA_VERSION, 4);
     nameReader: { types: { party: { enabled: false, fields: ["intelTags"] } } },
   });
   assert.deepStrictEqual(OverlayConfig.typeConfig(config, "party"), {
-    enabled: false, fields: ["intelTags"], anchor: "top", layout: "stacked", gapPx: 4,
+    enabled: false, fields: ["intelTags"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4,
   });
   assert.deepStrictEqual(OverlayConfig.typeConfig(config, "globalChat"),
     OverlayConfig.DEFAULTS.nameReader.types.globalChat,

@@ -92,10 +92,12 @@
   const ON_TOP_HINT = "Turn on config mode to change this";
 
   // Info fields (OPT-138-11): ids and display labels mirror the shared
-  // model src/main/overlay-config.js FIELD_IDS.
+  // model src/main/overlay-config.js FIELD_IDS. Issue appends the
+  // nameplate-colour Stance field (unchecked by default like the rest).
   const FIELD_IDS = Object.freeze([
     "mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities",
     "rank", "party", "ship", "mapped", "nLinks", "time", "location",
+    "stance",
   ]);
   const FIELD_LABELS = Object.freeze({
     mainOrg: "Main org",
@@ -105,6 +107,8 @@
     intelTags: "Intel tags",
     reputation: "Reputation",
     orgActivities: "Org activities",
+    // Issue : the nameplate-colour Stance field.
+    stance: "Stance",
   });
 
   // 3x3 anchor picker. "" is the centre cell: the name itself, not
@@ -136,6 +140,11 @@
     "Intel: salvage",
     "Rep 80",
   ]);
+  // Issue : the observed-stance field has its own sample text (the
+  // other SAMPLE_LINES would run out for a longer field list).
+  const SAMPLE_LINES_BY_FIELD = Object.freeze({
+    stance: "Ally",
+  });
 
   const GAP_MIN = 0;
   const GAP_MAX = 24;
@@ -244,6 +253,11 @@
     return Math.min(GAP_MAX, Math.max(GAP_MIN, Math.trunc(n)));
   }
 
+  // Issue : the small stance marker switch (off by default).
+  function typeStanceMarker(view, typeId) {
+    return typeConfigOf(view, typeId).stanceMarker === true;
+  }
+
   function blockState(state, typeId) {
     const src = isPlainObject(state) ? state : {};
     const blocks = isPlainObject(src.blocks) ? src.blocks : {};
@@ -332,7 +346,7 @@
     const layout = typeLayout(view, typeId);
     const gap = typeGapPx(view, typeId);
     const lines = fields
-      .map((field, index) => SAMPLE_LINES[index % SAMPLE_LINES.length])
+      .map((field, index) => SAMPLE_LINES_BY_FIELD[field] || SAMPLE_LINES[index % SAMPLE_LINES.length])
       .map((text) => `<span class="ocp-preview-line">${esc(text)}</span>`);
     const body = lines.length
       ? '<span class="ocp-preview-info" style="gap:' + gap + 'px"' +
@@ -409,6 +423,21 @@
         `<input type="range" min="${GAP_MIN}" max="${GAP_MAX}" step="${GAP_STEP}" value="${gap}"` +
         ` data-oc="overlayConfig.nameReader.types.${typeId}.gapPx"${locked || !typeOn ? " disabled" : ""}>` +
         `<span class="ocp-gap-value" data-ocp-gap-value="${esc(typeId)}">${gap} px</span>` +
+        "</div>"
+      );
+      // (f) Issue : the small stance marker switch (per type, off by
+      // default). A plain checkbox row on the model path; changeFromEvent
+      // maps it to a per-type { stanceMarker } patch.
+      const markerOn = typeStanceMarker(view, typeId);
+      parts.push(
+        '<div class="ocp-row" data-ocp-row-stance-marker="' + esc(typeId) + '">' +
+        checkboxRow(
+          `overlayConfig.nameReader.types.${typeId}.stanceMarker`,
+          "Stance marker",
+          markerOn,
+          locked || !typeOn,
+          "Show a small coloured dot next to the name from the nameplate colour (needs the name reader)."
+        ) +
         "</div>"
       );
     }
@@ -683,7 +712,7 @@
     }
     // OPT-138-11: per-type info paths. `state` is the component state
     // (open blocks + lastFields); it only feeds the Add-info remember path.
-    const infoMatch = /^overlayConfig\.nameReader\.types\.([a-zA-Z]+)\.(fields|toggle|anchor|layout|gapPx)(\.move|\.remember)?$/.exec(path);
+    const infoMatch = /^overlayConfig\.nameReader\.types\.([a-zA-Z]+)\.(fields|toggle|anchor|layout|gapPx|stanceMarker)(\.move|\.remember)?$/.exec(path);
     if (infoMatch) {
       const typeId = infoMatch[1];
       const leaf = infoMatch[2];
@@ -755,6 +784,11 @@
         if (!Number.isFinite(n)) return null;
         const clamped = Math.min(GAP_MAX, Math.max(GAP_MIN, Math.trunc(n)));
         return typeLeaf({ gapPx: clamped });
+      }
+      // Issue : the small stance marker switch (per type, off by default).
+      if (leaf === "stanceMarker") {
+        if (typeof value !== "boolean") return null;
+        return typeLeaf({ stanceMarker: value });
       }
     }
     return null;

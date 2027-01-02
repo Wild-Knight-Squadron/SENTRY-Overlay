@@ -414,34 +414,59 @@ assert.ok(mainJs.includes("ipcMain.handle(\"hudLayout:set\""),
 
 assert.ok(preloadShared.includes("ipcRenderer.invoke(\"hudLayout:get\")"),
   "preload exposes hudLayoutState");
-assert.ok(preloadShared.includes("ipcRenderer.invoke(\"hudLayout:set\", { key, layout })"),
-  "preload exposes setHudLayoutFor");
+assert.ok(preloadShared.includes("ipcRenderer.invoke(\"hudLayout:set\", { key, layout, structural: Boolean(opts && opts.structural) })"),
+  "preload exposes setHudLayoutFor and forwards the structural flag (#376 round 4)");
 assert.ok(preloadShared.includes("ipcRenderer.on(\"hudLayout:by-key\", wrapped)"),
   "preload exposes the book update event");
 
 // ─── renderer wiring ───
 
-// Edits persist under the current key only; the generic settings patch is
-// not used while a key is known.
+// Edits persist under the current key; structural changes ( review
+// finding 1) also sync the widget set into every other known key through
+// syncLayoutBook. The generic settings patch is not used while a key is
+// known.
 {
-  const start = ingameHudJs.indexOf("function persistLayout");
-  const end = ingameHudJs.indexOf("\nfunction ", start + 10);
+  const start = ingameHudJs.indexOf("async function persistLayout");
+  assert.ok(start !== -1, "persistLayout exists");
+  const end = ingameHudJs.indexOf("\nasync function syncLayoutBook", start + 10);
   const block = ingameHudJs.slice(start, end === -1 ? undefined : end);
-  assert.ok(block.includes("native.setHudLayoutFor(state.layoutKey, state.layout)"),
-    "edits are written under the current resolution key");
-  assert.ok(block.indexOf("state.layoutKey") < block.indexOf("native.setSettings"),
-    "the keyed write comes first");
+  const persistBlock = block;
+  assert.ok(block.includes("syncLayoutBook(state.layout, { structural })"),
+    "persistLayout writes through syncLayoutBook");
+  const syncStart = ingameHudJs.indexOf("async function syncLayoutBook");
+  const syncEnd = ingameHudJs.indexOf("\nfunction ", syncStart + 10);
+  const syncBlock = ingameHudJs.slice(syncStart, syncEnd === -1 ? undefined : syncEnd);
+  assert.ok(syncBlock.includes("native.setHudLayoutFor(state.layoutKey, layout, { structural })"),
+    "edits are written under the current resolution key with the structural flag");
+  assert.ok(syncBlock.includes("Hud.syncWidgetSet(stored, layout, hostBox())"),
+    "structural changes sync the widget set into other keys");
+  assert.ok(syncBlock.indexOf("key === state.layoutKey") >= 0,
+    "the current key is skipped by the cross-monitor sync");
+  // round 4: the fallback hudLayout is written by the main process
+  // inside the structural hudLayout:set operation (the preload forwards the
+  // flag), not by a separate renderer settings write.
+  assert.ok(!syncBlock.includes("native.setSettings({ hudLayout: layout })"),
+    "no separate renderer settings write for the fallback (#376 round 4)");
+  assert.ok(persistBlock.includes("native.setHudLayoutFor(\"\", state.layout, { structural })"),
+    "a key-less structural write routes through hudLayout:set with the flag (#376 round 4)");
 }
 
-// A new key restores that key's layout; an unknown key starts from defaults.
+// A new key restores that key's layout; an unknown key starts from the
+// current widget set (Hud.pickWidgetLayout over the fallback and every
+// stored key, newest first - review finding 1 round 3), or the default
+// layout when nothing is known anywhere.
 {
   const start = ingameHudJs.indexOf("function layoutForCurrentKey");
   const end = ingameHudJs.indexOf("\nfunction ", start + 10);
   const block = ingameHudJs.slice(start, end === -1 ? undefined : end);
   assert.ok(block.includes("book[state.layoutKey]"),
     "a known key restores its stored layout");
+  assert.ok(block.includes("Hud.pickWidgetLayout(candidates, host)"),
+    "an unknown key picks the current widget set from the known stores");
+  assert.ok(block.includes("state.settings.hudLayout"),
+    "the saved fallback is one candidate of the widget set");
   assert.ok(block.includes("Hud.withDefaults(null, host)"),
-    "an unknown key starts from the default layout");
+    "an unknown key with nothing known starts from the default layout");
 }
 
 // The hud state handler switches the layout when the key changes, and only

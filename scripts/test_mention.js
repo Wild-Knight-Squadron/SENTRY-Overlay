@@ -133,5 +133,18 @@ const Mentions = require("../src/renderer/mention.js");
   assert.ok(Mentions.avatarImg("data:image/png;base64,eA==", "x").includes("intel-avatar"));
 }
 
+// t364: mentions keep the default UNFILTERED share-group merge. Mentions.suggest
+// must call mergeShareSuggest without shareOnly so @-mentions can still name a
+// group the user cannot share into (receiving intel from a group is unchanged).
+{
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../src/renderer/mention.js"), "utf8");
+  const calls = src.match(/mergeShareSuggest\(([^)]*)\)/g) || [];
+  assert.ok(calls.length >= 2, "mentions merge share groups on both suggest paths");
+  calls.forEach((call) => {
+    assert.ok(!call.includes("shareOnly"), "mention merge never passes shareOnly: "+call);
+  });
+  assert.ok(!src.includes("shareOnly"), "mention.js has no shareOnly filtering at all");
+}
+
 console.log("mention tests passed");
 console.log("# done test_mention.js");

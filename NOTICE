@@ -35,7 +35,6 @@ Core/Detection/PixelReader.cs | native/iris-wasm/tests/imgops.rs | 2026-12-07
 Core/Detection/FinderFile.cs; Core/Detection/PixelReader.cs; Core/Detection/QuantCalibration.cs; Core/Detection/ShippedModels.cs | native/iris-wasm/tests/loaders.rs | 2026-12-05
 Core/Pipeline/ReadPolicy.cs; Core/Pipeline/PipelineRates.cs; Core/Pipeline/ScanGeometry.cs; Core/Pipeline/PlateBackground.cs; Core/Pipeline/PlateNameJudge.cs; Core/Detection/PlateColor.cs; Core/Detection/RowColour.cs | src/renderer/iris-reader/confirm.js | 2026-12-07
 Core/Detection/LookAlikes.cs | src/renderer/iris-reader/name-rules.js | 2026-12-05
-Core/Detection/PlateColor.cs | src/renderer/iris-reader/plate-color.js | 2026-12-07
 Core/Pipeline/PipelineRates.cs | src/renderer/iris-reader/rates.js | 2026-12-07
 
 Model Files (unmodified copies)

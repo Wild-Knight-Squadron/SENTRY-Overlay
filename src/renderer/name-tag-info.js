@@ -81,6 +81,14 @@
     return null;
   }
 
+  // Issue (porting SENTRY-HUD-Source): the Stance field. The
+  // observed value is the plate colour stance carried on the tag
+  // (tag.plateStance: "hostile" | "ally" | "neutral"); unknown or ambiguous
+  // colours give no stance and the field is skipped. Tones reuse the
+  // existing overlay colours: bad (hostile), good (ally), neutral.
+  const STANCE_LABELS = Object.freeze({ hostile: "Hostile", ally: "Ally", neutral: "Neutral" });
+  const STANCE_TONES = Object.freeze({ hostile: "bad", ally: "good", neutral: "neutral" });
+
   /**
  * REP-139-34: communityReputation lines from one reputation entry (the
  * client shape: { status, result } or the validated result itself).
@@ -230,7 +238,7 @@
   }
 
   /**
- * buildInfo({ brief, intel, orgRecords, reputation, reputationOptions, fields })
+ * buildInfo({ brief, intel, orgRecords, reputation, reputationOptions, plateStance, fields })
  * -> [{ field, kind, text, tone }].
  * Entries come back in the order of `fields`; fields without data are skipped.
  * `reputation` is one reputation entry for the tag (the client shape
@@ -249,6 +257,9 @@
       const reputation = opts.reputation && typeof opts.reputation === "object" ? opts.reputation : null;
       const reputationOptions = opts.reputationOptions && typeof opts.reputationOptions === "object"
         ? opts.reputationOptions : {};
+      // Issue : the observed plate stance comes from the tag (the
+      // reader-side lookup), not from any lookup record.
+      const plateStance = opts.plateStance;
       const lines = [];
       const push = (line) => lines.push(line);
 
@@ -295,6 +306,14 @@
           if (showScore) communityReputationLines(reputation, reputationOptions, push);
         } else if (field === "communityTags") {
           communityTagsLines(reputation, reputationOptions, push);
+        } else if (field === "stance") {
+          // Issue : the observed plate stance from the tag itself (the
+          // reader-side lookup), not from any lookup record. Unknown stance
+          // (missing value, junk) skips the field.
+          const stance = typeof opts.plateStance === "string" ? opts.plateStance : "";
+          if (Object.prototype.hasOwnProperty.call(STANCE_LABELS, stance)) {
+            push({ field, kind: "stance", text: STANCE_LABELS[stance], tone: STANCE_TONES[stance] });
+          }
         }
       }
       return lines;
@@ -319,6 +338,6 @@
   return {
     buildInfo,
     requiredLookups,
-    FIELD_IDS: ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities", "communityReputation", "communityTags"],
+    FIELD_IDS: ["mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities", "communityReputation", "communityTags", "stance"],
   };
 });

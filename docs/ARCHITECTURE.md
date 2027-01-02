@@ -1,6 +1,6 @@
 # SENTRY Overlay architecture and developer guide
 
-This guide is for developers and UI contributors. It describes the 0.1.141 code
+This guide is for developers and UI contributors. It describes the 0.1.143 code
 layout, how the Overlay windows talk to each other, where to make UI changes,
 how to run the checks, and which SENTRY API and NAVCOM-ID documentation the
 Overlay relies on. For end-user instructions see `docs/USAGE.md`; for planned
@@ -44,6 +44,7 @@ process code in `src/main/`.
 | `src/renderer/overlay-config-panel.css`, `name-tags.css`, `data-view.css` | Styles for Overlay Configuration, name tags, and the Data view. |
 | `src/renderer/api.js` | Renderer-side SENTRY API client (`SentryApi`). Sends requests through the bridge; it never holds the session secret. |
 | `src/renderer/iris-reader/` | IRIS 2.2 name reader (WebAssembly) glue and worker. `confirm.js` and `name-rules.js` carry the name-confirmation and handle-plausibility rules ported from the SENTRY HUD reader (SENTRY-HUD-Source): per-plate world reads, moving-plate confirmation, and one-character misread consensus. |
+| `src/renderer/ocr.js`, `ocr-budget.js`, `ocr-workers.js`, `tag-retention.js` | Name reader scan loop, OCR pacing budget, worker management, and tag retention. The IRIS path runs a cheap full-frame change check (byte hash of the captured frame plus padded per-plate region hashes) about every second while the game is focused, so a newly appeared nameplate gets its first read within about a second even on a steady picture; a plate that was detected but not read is retried at a fixed 1500 ms cadence for up to 15 s before normal backoff resumes, and a plate still unconfirmed by the IRIS confirm pipeline keeps triggering full reads on a steady picture (bounded by the confirmation/stale limits) until it confirms. Pacing ported from the SENTRY HUD reader (SENTRY-HUD-Source#47, #66). |
 | `src/renderer/vendor/tesseract/` | Vendored Tesseract.js (fallback name reader). |
 | `native/iris-wasm/` | Rust source for the IRIS WebAssembly module and the model files (`models/MODELS.md`). |
 | `scripts/` | Unit tests (`test_*.js`), license and notice tools, packaging helpers. |
@@ -122,7 +123,7 @@ method, search `src/main/preload-shared.js` for the method name, then search
 | Feed | `feed-window.html` | `feed-window.js` | `styles.css` |
 | Battle | `battle-track.html` | `battle-track-window.js`, `battle-track.js` | `styles.css` |
 
-Script tags load files with a version query (`?v=0.1.141`) for cache busting.
+Script tags load files with a version query (`?v=0.1.143`) for cache busting.
 Keep that query in step with `package.json` when the version changes.
 
 Tips for UI work:
@@ -197,3 +198,57 @@ local telemetry stream on the user's computer only. It is read-only and
 decode-only. Telemetry data must never be shared, uploaded, or streamed to any
 server, computer, or other player. Any change in this area must keep that
 boundary. See `docs/EAC-AND-TOS.md`.
+
+## 8. In-game widget layout model (multiple contact lists)
+
+The overlay layout lives in `src/renderer/hud-layout.js` and is persisted by
+the main process as `hudLayout` (fallback) plus `hudLayoutByKey` (one entry
+per monitor/resolution). Items carry a unique `id` and a `type` (`contacts`
+or `feed`).
+
+- **Multiple contacts widgets.** A layout may hold several `type: "contacts"`
+  widgets (up to the saved-view limit, 32); the intel feed stays limited to
+  one. Each contacts widget may carry a `viewId` binding it to one saved view
+  in `contact-views.js` (`contactWorkspace.views`, also up to 32). The view
+  holds name, scope, nested filters, cross-view rule, ordered fields, sort
+  and row limit; widgets render through the same `ContactViews.selectIn()`
+  path as the fixed stacks, so there is only one filter system.
+- **viewId rules.** A `viewId` must match the saved-view id rules (max 64
+  chars) and may be bound by at most one widget per layout. An invalid or
+  already-bound id is not dropped: the widget is stamped `viewState:
+  "unresolved"` and renders an empty list with a config-mode warning, never
+  the main list (fail closed). `serializeLayout()` carries `viewId` and
+  `viewState` so bindings round-trip through the persistence path unchanged.
+- **Original main widget.** The legacy `contacts` id marks the original main
+  contact list; it keeps its position, size, opacity, text size, grouping and
+  content, and may carry an optional custom `name` (bound widgets are named
+  by their view instead). `HudLayout.mainContactsItem()` anchors the fixed
+  left/right side stacks on it; when it is removed, the side stacks stay
+  hidden.
+- **Cross-monitor sync.** The widget set is the same on every monitor while
+  positions and sizes stay per monitor. `HudLayout.syncWidgetSet(target,
+  reference, host)` adds missing widgets to a keyed layout, removes widgets
+  that were removed on the reference layout, and propagates view rebinding,
+  keeping each monitor's own boxes. A newly seen monitor receives every
+  existing widget instead of starting from the default layout. Structural
+  changes (add, remove, rebind, convert, rename - including removing every
+  widget) write through `persistLayout({ structural: true })`: the current
+  keyed layout and the fallback `hudLayout` are both updated, every other
+  keyed layout is synced to the same set, and an intentionally emptied
+  layout stays empty everywhere. Plain moves and resizes touch only the
+  current key.
+- **New monitor selection.** `HudLayout.pickWidgetLayout(candidates, host)`
+  picks the widget set for a layout never seen before: the fallback and
+  every stored key are candidates, the newest non-empty one wins (keyed
+  layouts are the live stores, so a stale fallback can never win), and a
+  candidate from another host size is re-boxed while every binding, custom
+  name and setting is kept - only the boxes change. An all-empty candidate
+  set stays empty; with nothing known anywhere the caller falls back to the
+  default layout.
+- **Conversion.** `HudLayout.convertViewToWidget(layout, viewId, host)`
+  converts one legacy saved view into an independent bound widget; a view
+  converts at most once. Once bound, `FlightViews.boundViewIds()` keeps the
+  view out of the fixed stacks so it renders exactly once.
+- **Local only.** Widget settings, view bindings and filtered contacts stay
+  on the local device (section 7). No telemetry or contact data is uploaded,
+  shared or streamed by any of these paths.

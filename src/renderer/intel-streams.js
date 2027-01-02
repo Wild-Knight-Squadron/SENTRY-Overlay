@@ -172,10 +172,14 @@ async function suggestDest(q) {
   let rows = [];
   if (SentryApi.intelSuggest) rows = await SentryApi.intelSuggest(q);
   else if (Mentions.suggest) rows = await Mentions.suggest(q);
+  // This typeahead picks SHARE destinations, so filter to shareable groups
+  // (shareOnly) - including through the Mentions.suggest() fallback, which
+  // returns unfiltered server rows. The final filtered result is what the
+  // share picker shows; emptyReason survives an all-filtered result.
   if (window.SentryDissemination && SentryDissemination.mergeShareSuggest && window.SentryApi) {
     const api = SentryDissemination.apiFromSentry ? SentryDissemination.apiFromSentry() : null;
     const reason = rows && rows.emptyReason;
-    if (api) rows = await SentryDissemination.mergeShareSuggest(api, q, rows);
+    if (api) rows = await SentryDissemination.mergeShareSuggest(api, q, rows, { shareOnly: true });
     if (reason && Array.isArray(rows) && !rows.length) rows.emptyReason = reason;
   }
   return rows;

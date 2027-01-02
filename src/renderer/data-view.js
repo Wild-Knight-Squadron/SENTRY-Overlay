@@ -1067,17 +1067,26 @@ async function toggleCollapse(key) {
 
 /* ---------------- destination picker (0.1.120, item 4) ---------------- */
 
-/** 0.1.123 instant local pass (pure; unit-tested): your recent destinations, Share
- * Groups, orgs, people who share with you and your current contacts. */
-function localSuggest(query, src, limit) {
+/* 0.1.123 instant local pass (pure; unit-tested): your recent destinations, Share
+ * Groups, orgs, people who share with you and your current contacts. Sharing
+ * destination picker: group rows are filtered to the shareable groups the
+ * picker loaded (allowIds); a group row the source itself marks explicitly
+ * shareable (can_share === true, not ignored) also passes, the same rule the
+ * picker fallback stamps. Groups with unknown permission stay out. */
+function localSuggest(query, src, limit, allowIds) {
   const q = String(query || "").trim().toLowerCase().replace(/^@/, "");
   if (!q) return [];
   const max = Number(limit) > 0 ? Number(limit) : 8;
   const out = [];
   const seen = new Set();
-  const add = (type, id, label, avatar) => {
+  const allow = allowIds instanceof Set ? allowIds : (Array.isArray(allowIds) ? new Set(allowIds.map((id) => String(id))) : null);
+  const add = (type, id, label, avatar, row) => {
     const key = `${type}:${String(id).toLowerCase()}`;
     if (!id || seen.has(key)) return;
+    if (type === "group" && allow) {
+      const explicit = row && row.can_share === true && !(row.ignored || row.ignored_by_me || row.is_ignored);
+      if (!allow.has(String(id)) && !explicit) return;
+    }
     const hay = `${String(id).toLowerCase()} ${String(label || "").toLowerCase()}`;
     const pos = hay.indexOf(q);
     if (pos < 0) return;
@@ -1085,8 +1094,8 @@ function localSuggest(query, src, limit) {
     out.push({ type, id: String(id), label: label || String(id), avatar_url: avatar || "", local: true, _r: pos === 0 || hay.includes(` ${q}`) ? 0 : 1 });
   };
   const s = src || {};
-  for (const r of s.recent || []) add(r.type, r.id, r.label, r.avatar_url);
-  for (const g of s.groups || []) add("group", g.id, g.name || g.label);
+  for (const r of s.recent || []) add(r.type, r.id, r.label, r.avatar_url, r);
+  for (const g of s.groups || []) add("group", g.id, g.name || g.label, g.avatar_url, g);
   for (const o of s.orgs || []) add("organization", o.sid || o.id, o.name || o.label, o.avatar_url);
   for (const p of s.people || []) add("citizen", p.handle || p.id, p.label || p.display_name || p.handle, p.avatar_url);
   out.sort((a, b) => a._r - b._r);
@@ -1107,9 +1116,39 @@ function rememberDestination(item) {
   } catch { /* storage off */ }
 }
 let cachedGroups = [];
+// rememberGroups runs with the picker data the suggest round already loaded:
+// it refreshes the cached Share Group rows AND the shareable allow set from
+// the same payload, so no extra picker request is made per suggest round.
+// A failed or junk load leaves the last good set untouched.
 function rememberGroups(picker) {
   const D = window.SentryDissemination;
- try { cachedGroups = (D && D.shareGroupsFromPicker ? D.shareGroupsFromPicker(picker): (picker.groups || [])).filter((g) => g.kind !== "list"); } catch { /* ignore */ }
+  if (!picker) return; // a failed or absent load keeps the last good set
+  try {
+    if (D && D.shareGroupsFromPicker) {
+      const items = D.shareGroupsFromPicker(picker, { shareOnly: true }).filter((g) => g.kind !== "list");
+      cachedGroups = items;
+      cachedShareableIds = new Set(items.filter((g) => g.kind === "group").map((g) => String(g.id)));
+      cachedShareableTs = Date.now();
+    } else {
+      cachedGroups = ((picker && picker.groups) || []).filter((g) => g.kind !== "list");
+    }
+  } catch { /* keep the last good set */ }
+}
+let cachedShareableIds = null;
+let cachedShareableTs = 0;
+// The sharing destination picker filters local group rows against the
+// shareable set from the last successful picker load. null means no load has
+// ever succeeded; the sharing instant pass turns that into an empty set so no
+// local group row is shown (fail closed).
+function shareableAllowIds() {
+  return (cachedShareableTs && cachedShareableIds) ? cachedShareableIds : null;
+}
+// The sharing picker's instant pass: localSuggest's own null default (no
+// group filtering) stays only for non-sharing callers; here a missing allow
+// set means an empty one - every local group row stays out until a picker
+// load confirms shareability.
+function shareInstantSuggest(q) {
+  return localSuggest(q, localSuggestSources(), undefined, shareableAllowIds() || new Set());
 }
 function localSuggestSources() {
   const p = state.presence || {};
@@ -1118,7 +1157,7 @@ function localSuggestSources() {
   const orgs = Object.entries(state.orgInfo || {}).map(([sid, o]) => ({ sid, name: (o && o.name) || sid, avatar_url: o && o.avatar_url }));
   const dests = (p.destinations || []).map((d) => {
     const t = d.entity_type || d.type || "citizen";
-    return { type: t, id: t === "group" ? (d.id || d.handle) : (d.handle || d.id), label: d.label || d.handle || d.id, avatar_url: d.avatar_url };
+    return { type: t, id: t === "group" ? (d.id || d.handle) : (d.handle || d.id), label: d.label || d.handle || d.id, avatar_url: d.avatar_url, can_share: d.can_share, ignored: d.ignored || d.ignored_by_me || d.is_ignored };
   });
   return { recent: recentDestinations().concat(dests), groups: cachedGroups, orgs, people };
 }
@@ -1349,8 +1388,11 @@ if (typeof document !== "undefined" && $("df-grid")) {
         api && D.loadPicker ? D.loadPicker(api).catch(() => null) : null,
       ]);
       if (picker) rememberGroups(picker);
-      return D && D.mergeShareSuggest && api ? D.mergeShareSuggest(api, q, rows) : rows;
-    }, { debounceMs: 120, instant: (q) => localSuggest(q, localSuggestSources()), optionMarkup: suggestMarkup, onError: (err) => showAllowMsg("error", `Couldn't add: ${(err && err.message) || "error"}`) });
+      // Data-flow destination picker picks SHARE destinations: hide groups the
+      // user cannot share into (shareOnly); mentions elsewhere keep the
+      // default unfiltered merge.
+      return D && D.mergeShareSuggest && api ? D.mergeShareSuggest(api, q, rows, { shareOnly: true }) : rows;
+    }, { debounceMs: 120, instant: (q) => shareInstantSuggest(q), optionMarkup: suggestMarkup, onError: (err) => showAllowMsg("error", `Couldn't add: ${(err && err.message) || "error"}`) });
   }
   $("allow-form").addEventListener("submit", (e) => e.preventDefault());
   bindTips();
@@ -1370,7 +1412,7 @@ if (typeof document !== "undefined" && $("df-grid")) {
   try {
     const D = window.SentryDissemination;
     const api = D && D.apiFromSentry ? D.apiFromSentry() : null;
-    if (api && D.loadPicker) D.loadPicker(api).then(rememberGroups).catch(() => {});
+    if (api && D.loadPicker) D.loadPicker(api).then((picker) => { rememberGroups(picker); }).catch(() => {});
   } catch { /* signed out */ }
   // Status every 1 s (local IPC only); presence every 5 s (SENTRY). Both stop while hidden.
   setInterval(() => { if (!document.hidden) refreshStatus(); }, 1000);
@@ -1380,7 +1422,7 @@ if (typeof document !== "undefined" && $("df-grid")) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { historyLine, localInputRow, sharerRow, debugGroupState, DEBUG_ROWS, LOCAL_INPUTS, rowHtml, ago,
-    allowTarget, hasDestination, recipientCounts, mergeSharers, sortSharers, filterSharersByShard, presenceView, sharedHtml, uploadStatus, localSuggest, trackerModel, rateCounters, updateRates, rateOf, epmText, gimModel, sharingModel, collapseNext, isCollapsedIn, dataViewParts, isDataFlowPopout, refit, dfTabFor, DF_TABS, debugMeta, GEID_TEXT, kindMark, avatarImg, applyFixturePresence, state };
+    allowTarget, hasDestination, recipientCounts, mergeSharers, sortSharers, filterSharersByShard, presenceView, sharedHtml, uploadStatus, localSuggest, localSuggestSources, shareableAllowIds, rememberGroups, shareInstantSuggest, trackerModel, rateCounters, updateRates, rateOf, epmText, gimModel, sharingModel, collapseNext, isCollapsedIn, dataViewParts, isDataFlowPopout, refit, dfTabFor, DF_TABS, debugMeta, GEID_TEXT, kindMark, avatarImg, applyFixturePresence, state };
 }
 // Popover/filter engine split out to data-view-popovers.js (); re-exported so
 // Node-side callers (tests) keep the same module surface.

@@ -5200,6 +5200,15 @@ function registerIpc() {
     if (!key || !layout || !Array.isArray(layout.items)) return false;
     const book = normalizeHudLayoutByKey({ ...(settings.hudLayoutByKey || {}), [key]: layout });
     settings.hudLayoutByKey = book;
+    // review round 3, finding 1: a structural write (structural:true)
+    // also updates the fallback hudLayout, so the fallback and every keyed
+    // layout carry the same widget set and a newly seen monitor never reads
+    // a stale fallback. Boxes stay per key; the fallback's boxes come from
+    // the monitor the change happened on (layoutForCurrentKey re-boxes).
+    if (src.structural) {
+      settings.hudLayout = HudLayout.serializeLayout(HudLayout.normalizeLayout(layout));
+      broadcastSettings();
+    }
     saveSettings();
     // Let every open window see the new book (the overlay in the game window
     // and any control-panel window keeping settings in sync).
@@ -5474,11 +5483,28 @@ function registerIpc() {
   ipcMain.handle("contacts:seen", (_event, items) => {
     if (!contactBook) return [];
     // 0.1.118: items are handles or { handle, origin } (where the reader saw them).
+    // : the reader may also carry the observed nameplate stance
+    // (plateStance: hostile/ally/neutral). It is local-only: stamped on the
+    // contact row for the roster, never forwarded with the intel events.
+    const PLATE_STANCES = ["hostile", "ally", "neutral"];
     const seenItems = (Array.isArray(items) ? items : [])
       .map((it) => (it && typeof it === "object"
-        ? { handle: String(it.handle || ""), origin: ContactOrigin.clean([it.origin])[0] || "hud" }
+        ? {
+          handle: String(it.handle || ""),
+          origin: ContactOrigin.clean([it.origin])[0] || "hud",
+          ...(PLATE_STANCES.includes(it.plateStance) ? { plateStance: it.plateStance } : {}),
+        }
         : { handle: String(it || ""), origin: "hud" }))
       .filter((it) => it.handle);
+    // : the stance bookkeeping runs on ALL valid items (even origins the
+    // local valve keeps off the contact list): the lookup is local-only and
+    // the reader reports the whole observed frame. Only non-empty stance
+    // lists are recorded here: an empty list is the reader-stop clear and
+    // arrives on the dedicated contacts:stances IPC, never on a pass.
+    const stanceItems = seenItems.filter((it) => it.plateStance);
+    if (stanceItems.length && typeof contactBook.recordStances === "function") {
+      contactBook.recordStances(stanceItems);
+    }
     contactBook.seen(seenItems.filter((it) => localValveOn(it.origin)));
     for (const it of seenItems) { DataStatus.noteInput(dataStatus, it.origin, 1); DataStatus.noteHub(dataStatus, "players", it.origin, 1); }
     const list = contactBook.list(settings.contactsFalloffMs);
@@ -5496,6 +5522,20 @@ function registerIpc() {
       "reader",
     );
     return list;
+  });
+
+  // : local-only plate-stance bookkeeping. The reader host records the
+  // observed stance per confirmed handle ({handle, plateStance}) or clears
+  // the lookup with an empty list when the reader stops. Nothing here is
+  // forwarded with shared intel and nothing is persisted.
+  ipcMain.handle("contacts:stances", (_event, items) => {
+    if (!contactBook) return false;
+    const stances = (Array.isArray(items) ? items : [])
+      .map((it) => (it && typeof it === "object"
+        ? { handle: String(it.handle || ""), plateStance: it.plateStance }
+        : { handle: "", plateStance: null }))
+      .filter((it) => it.handle);
+    try { return Boolean(contactBook.recordStances(stances)); } catch { return false; }
   });
 
   ipcMain.handle("contacts:clear", () => {

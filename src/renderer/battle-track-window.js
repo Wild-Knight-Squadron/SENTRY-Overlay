@@ -126,6 +126,21 @@ async function suggestPeople(q) {
   return BT.rankSuggest ? BT.rankSuggest(mapped, q, 12) : mapped.slice(0, 12);
 }
 
+// Battle track SHARE fields pick share destinations, so Share Groups in the
+// suggest rows are filtered to the shareable groups the picker loaded
+// (shareOnly). Existing chips added from the stored track are never filtered
+// here; the recorders fields keep the unfiltered suggestPeople.
+async function suggestSharePeople(q) {
+  const rows = await suggestPeople(q);
+  const D = window.SentryDissemination;
+  const api = D && D.apiFromSentry ? D.apiFromSentry() : null;
+  const withoutGroups = () => rows.filter((r) => !r || r.type !== "group");
+  if (!D || !D.mergeShareSuggest || !api) return withoutGroups();
+  try {
+    return await D.mergeShareSuggest(api, q, rows, { shareOnly: true });
+  } catch { return withoutGroups(); }
+}
+
 async function suggestShips(q) {
   let rows = [];
   if (BT.suggestShips) rows = BT.suggestShips(q, state.catalog);
@@ -556,7 +571,7 @@ async function showStart(prefill) {
     form.querySelector('[data-ac="share"]'),
     form.querySelector('[data-ac-results="share"]'),
     (item) => addPeopleChip(form.querySelector('[data-chips="share"]'), item),
-    suggestPeople,
+    suggestSharePeople,
   );
   bindTypeahead(
     form.querySelector('[data-ac="recorders"]'),
@@ -707,7 +722,7 @@ function bindTrackDissem(root, track) {
     root.querySelector('[data-ac="share"]'),
     root.querySelector('[data-ac-results="share"]'),
     (item) => addPeopleChip(box, item),
-    suggestPeople,
+    suggestSharePeople,
   );
   if (window.SentryDissemination) {
     SentryDissemination.mount(root.querySelector("[data-dissem-picker]"), {
@@ -911,5 +926,7 @@ if (typeof module !== "undefined" && module.exports) {
     reopenBattle,
     reopenErrorMessage,
     bindRoot,
+    suggestPeople,
+    suggestSharePeople,
   };
 }

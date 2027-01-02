@@ -88,10 +88,23 @@
       })
       .join("");
   }
-  function secondary({ cfg, rows }, side) {
+  // (multiple contact lists 1/4): a view bound to a placed contact
+  // widget (widget viewId) is drawn inside that widget's own panel, so the
+  // fixed left/right stacks skip it instead of duplicating the list. The
+  // side and show flags of a bound view no longer matter while its widget
+  // is on the layout.
+  function boundViewIds(layout) {
+    const ids = new Set();
+    for (const item of (layout && layout.items) || []) {
+      if (item && item.type === "contacts" && item.viewId) ids.add(item.viewId);
+    }
+    return ids;
+  }
+  function secondary({ cfg, rows }, side, boundIds) {
     const views = V.withRowLists(cfg.views, rows);
+    const ids = boundIds || new Set();
     return cfg.views
-      .filter((v) => v.show && v.side === side)
+      .filter((v) => v.show && v.side === side && !ids.has(v.id))
       .map((v) => rail(v.name, V.selectIn(v, rows, views), v.fields, v.limit, false, false))
       .join("");
   }
@@ -102,10 +115,23 @@
     const b = el.getBoundingClientRect();
     return rect(b.x, b.y, b.width, b.height);
   };
-  function stacks(stage, model, contactItem, host, opacity) {
+  function stacks(stage, model, contactItem, host, opacity, layout) {
+    // review finding 3: the fixed side stacks hang off the ORIGINAL
+    // main contacts widget only (the item with the legacy "contacts" id).
+    // When it has been removed, the side lists stay hidden even if the
+    // layout holds other contact widgets; the caller passes the anchor
+    // through HudLayout.mainContactsItem() (or null).
     if (!contactItem) return;
+    const HudLayoutMod = root.HudLayout;
+    if (HudLayoutMod && typeof HudLayoutMod.mainContactsItem === "function") {
+      contactItem = HudLayoutMod.mainContactsItem(layout);
+      if (!contactItem) return;
+    }
+    // : views bound to a placed contact widget render in that widget,
+    // never again as a fixed stack.
+    const bound = boundViewIds(layout);
     for (const side of ["left", "right"]) {
-      const html = secondary(model, side);
+      const html = secondary(model, side, bound);
       if (!html) continue;
       const stack = root.document.createElement("div");
       stack.className = "flight-stack";
@@ -234,5 +260,5 @@
       occupied.push(b);
     }
   }
-  root.FlightViews = { projection, primary, secondary, stacks, labels, place };
+  root.FlightViews = { projection, primary, secondary, rail, stacks, labels, place, boundViewIds };
 })(window);

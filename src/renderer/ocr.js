@@ -47,6 +47,18 @@ const NameReader = (() => {
   // "confirmed-seen" event. When the global is missing (older page) the
   // reader path stays exactly as it was.
   const Confirm = (typeof IrisConfirm !== "undefined" && IrisConfirm) ? IrisConfirm : null;
+  // Issue (porting SENTRY-HUD-Source): the nameplate colour sampler
+  // (iris-reader/plate-color.js) arrives as the browser global IrisPlateColor,
+  // loaded from reader.html/index.html after confirm.js (the renderer runs with
+  // nodeIntegration false, so Node module calls are unavailable here). Missing
+  // global -> no sampling, the tags stay exactly as they were.
+  const PlateColor = (typeof IrisPlateColor !== "undefined" && IrisPlateColor) ? IrisPlateColor : null;
+  // Issue : the last readable sampled colour per confirmed plate, keyed
+  // by the lowercased handle (the reader-side local lookup; in-memory only).
+  // An unreadable sample keeps the held plate's last readable colour. It is
+  // a plain object here (the sandbox tests seed their own); the reader stop
+  // paths in app.js clear it through PlateColourLookup.clear().
+  const plateColourLookup = {};
   let confirmPolicy = null;
   let confirmStates = null;
 
@@ -62,6 +74,150 @@ const NameReader = (() => {
       if (nowMs - (plate.lastReadMs || 0) <= 10000) count += 1;
     }
     return count;
+  }
+
+  // GitHub review fix (round 3): a nameplate that is still on screen
+  // (read within the stale limit) but has not accumulated the agreeing reads
+  // confirm.js needs is "unconfirmed": the reader must re-read it on the
+  // steady picture until it confirms or goes stale. Bounded by the
+  // confirmation/stale limits already in confirm.js/this file: a plate read
+  // longer than UNCONFIRMED_STALE_MS ago no longer counts, so the retries
+  // stop and normal backoff resumes. The unread-candidate episode cap
+  // (UNREAD_RETRY_MAX_MS) applies to unread candidates only.
+  const UNCONFIRMED_STALE_MS = 10000;
+  function countUnconfirmedOnscreenPlates(nowMs) {
+    if (!confirmStates || typeof confirmStates.values !== "function") return 0;
+    let count = 0;
+    for (const plate of confirmStates.values()) {
+      if (!plate || plate.status !== "unconfirmed") continue;
+      if (nowMs - (plate.lastReadMs || 0) <= UNCONFIRMED_STALE_MS) count += 1;
+    }
+    return count;
+  }
+
+  // GitHub (port of SENTRY-HUD reader-supervisor issue ): detected
+  // but UNREAD candidates from the last IRIS reply — items with plausible
+  // geometry and no accepted name (irisReplyToTags drops them). A candidate
+  // is evidence a nameplate is present; such a plate keeps the reader
+  // retrying at a fixed 1500 ms cadence for up to UNREAD_RETRY_MAX_MS
+  // instead of backing off on the steady picture. Count + box only, no text.
+  let unreadPlates = [];
+  let unreadSeenAt = 0;
+
+  function hasRecentUnreadPlates(nowMs) {
+    return unreadPlates.length > 0 && nowMs - unreadSeenAt <= UNREAD_RETRY_MAX_MS;
+  }
+
+  function clearUnreadPlates() {
+    unreadPlates = [];
+    unreadSeenAt = 0;
+  }
+
+  // An IRIS reply item is an unread candidate when the finder saw a plate
+  // with plausible coordinates but irisReplyToTags() would NOT accept its
+  // name (review fix 3: that includes a NONEMPTY name that fails the
+  // acceptance rules, e.g. "!!! ???" - the old check only counted empty
+  // names, so a garbled fragment was never retried). The acceptance rules
+  // mirror irisReplyToTags(): contact codes are intentional exclusions
+  // (never retried), a nonempty name must pass Parse.looksLikeHandle, and
+  // coordinates must be plausible and inside the frame. The disabled
+  // display categories (includeGlobalTags/Contacts) only gate chat-sourced
+  // tags, so they do not affect world-read acceptance.
+  function itemIsUnreadCandidate(it, frameW, frameH) {
+    if (!it || typeof it !== "object") return false;
+    const name = String(it.name == null ? "" : it.name).trim();
+    const x = Number(it.x);
+    const y = Number(it.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const w = Number(frameW);
+    const h = Number(frameH);
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+      const fx = x / w;
+      const fy = y / h;
+      if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return false;
+    }
+    if (!name) return true; // nameless plate: the classic unread candidate
+    if (isContactCode(name)) return false; // intentional exclusion, never retried
+    if (Parse && !Parse.looksLikeHandle(name)) return true; // nonempty but not accepted
+    return false; // accepted name: a normal read, not an unread candidate
+  }
+
+  // GitHub (port of SENTRY-HUD regionFingerprint, issue ): hash only
+  // the region a plate occupies, padded generously (half the box height on
+  // every side) so a small drift cannot slip out. When the picture around a
+  // held plate is steady but the plate itself moves (in flight), the region
+  // hash changes every frame even though the full-frame fingerprint stays
+  // identical. box is in native-frame pixels; frameBytes is the RGB24 frame.
+  function regionFingerprint(frameBytes, frameW, frameH, box) {
+    const isBytes = frameBytes && typeof frameBytes === "object"
+      && typeof frameBytes.length === "number"
+      && (frameBytes instanceof Uint8Array
+        || (typeof frameBytes.BYTES_PER_ELEMENT === "number" && frameBytes.BYTES_PER_ELEMENT === 1));
+    if (!isBytes || frameBytes.length === 0) return "";
+    const w = Number(frameW);
+    const h = Number(frameH);
+    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0) return "";
+    const b = box && typeof box === "object" ? box : {};
+    const bx = Number(b.x);
+    const by = Number(b.y);
+    const bw = Number(b.w);
+    const bh = Number(b.h);
+    if (!Number.isFinite(bx) || !Number.isFinite(by)) return "";
+    const bwPx = Number.isFinite(bw) && bw > 0 ? bw : Math.max(8, Math.round(0.08 * w));
+    const bhPx = Number.isFinite(bh) && bh > 0 ? bh : Math.max(8, Math.round(0.02 * h));
+    const pad = Math.max(8, Math.round(bhPx * 0.5));
+    const x0 = Math.max(0, Math.floor(bx - pad));
+    const y0 = Math.max(0, Math.floor(by - pad));
+    const x1 = Math.min(w, Math.ceil(bx + bwPx + pad));
+    const y1 = Math.min(h, Math.ceil(by + bhPx + pad));
+    if (x1 <= x0 || y1 <= y0) return "";
+    let hash = 2166136261;
+    const mix = (n) => {
+      let v = n | 0;
+      v = Math.imul(v ^ (v >>> 16), 2246822507);
+      v = Math.imul(v ^ (v >>> 13), 3266489909);
+      return (v ^ (v >>> 16)) >>> 0;
+    };
+    const rowBytes = (x1 - x0) * 3;
+    for (let y = y0; y < y1; y += 1) {
+      const start = (y * w + x0) * 3;
+      for (let i = 0; i < rowBytes; i += 3) {
+        hash = mix(hash ^ frameBytes[start + i]);
+        hash = mix(hash ^ frameBytes[start + i + 1]);
+        hash = mix(hash ^ frameBytes[start + i + 2]);
+      }
+    }
+    return `${x0},${y0},${x1},${y1}:${hash.toString(16)}`;
+  }
+
+  // Remember the unread candidates of one IRIS reply as fractional boxes.
+  // The retry window is stamped ONCE per episode (the first reply that saw
+  // a candidate): a plate that stays unread retries for at most
+  // UNREAD_RETRY_MAX_MS from that stamp, then normal backoff resumes (the
+  // issue: "Retry these every 1500 ms or sooner, for up to 15000 ms, then
+  // return to normal backoff").
+  function noteUnreadCandidates(result, frameW, frameH, nowMs) {
+    const hadEpisode = unreadPlates.length > 0;
+    const stampedAt = unreadSeenAt;
+    unreadPlates = [];
+    unreadSeenAt = 0;
+    if (!isIrisReply(result)) return;
+    const w = Number(frameW);
+    const h = Number(frameH);
+    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0) return;
+    const items = Array.isArray(result.items) ? result.items : [];
+    for (const it of items) {
+      if (!itemIsUnreadCandidate(it, w, h)) continue;
+      if (unreadPlates.length >= 32) break;
+      unreadPlates.push({
+        x: Number(it.x) / w,
+        y: Number(it.y) / h,
+        w: Number(it.w) > 0 ? Number(it.w) / w : 0.08,
+        h: Number(it.h) > 0 ? Number(it.h) / h : 0.02,
+      });
+    }
+    if (unreadPlates.length === 0) return; // plate gone: the episode ends
+    unreadSeenAt = hadEpisode && stampedAt > 0 ? stampedAt : (Number(nowMs) || Date.now());
   }
 
   // Issue (SENTRY-Overlay-Source part 1, item 2): IRIS-to-tag
@@ -86,6 +242,11 @@ const NameReader = (() => {
     const includeGlobalTags = !opts || opts.includeGlobalTags !== false;
     const includeGlobalContacts = !opts || opts.includeGlobalContacts !== false;
     const reticle = opts && opts.reticle;
+    // Issue : sample the detected plate box from the captured RGB24
+    // frame. opts.frameBytes is raw RGB24 (R,G,B per pixel); without it
+    // (older callers, tests) no colour is sampled and the tags stay as
+    // they were.
+    const frameBytes = opts && opts.frameBytes instanceof Uint8Array ? opts.frameBytes : null;
     const seen = new Set();
     for (const item of result.items) {
       const it = item && typeof item === "object" ? item : {};
@@ -101,10 +262,26 @@ const NameReader = (() => {
       const key = name.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
+      // Issue : the plate box in frame pixels (the IRIS reply items
+      // carry x/y/w/h in native frame pixels) and the sampled text colour.
+      // The colour is attached as colourName, a plain string: confirm.js
+      // reads tag.colour as a {hue, saturation} object, so the sampled
+      // string must NOT go there. An unreadable sample stays absent and the
+      // downstream hold keeps the last readable colour.
+      let colourName = null;
+      if (frameBytes && PlateColor && typeof PlateColor.samplePlateColour === "function") {
+        const bwPx = Number(it.w);
+        const bhPx = Number(it.h);
+        if (Number.isFinite(bwPx) && Number.isFinite(bhPx) && bwPx > 0 && bhPx > 0) {
+          const sampled = PlateColor.samplePlateColour(
+            frameBytes, w, h, { x, y, w: bwPx, h: bhPx }, bhPx);
+          if (sampled) colourName = sampled;
+        }
+      }
       // IRIS nameplates are world reads: name-region tags and contacts are
       // both on, mirroring the tesseract path's world-line handling. The
       // global toggles only gate chat-sourced tags, so they stay true here.
-      out.push({
+      const tag = {
         handle: name,
         serial: Parse ? Parse.isSerial(name) : false,
         channel: "",
@@ -117,7 +294,9 @@ const NameReader = (() => {
         y: fy,
         w: 0.01,
         h: 0.01,
-      });
+      };
+      if (colourName) tag.colourName = colourName;
+      out.push(tag);
       if (out.length >= 16) break;
     }
     return out;
@@ -197,12 +376,41 @@ const NameReader = (() => {
   const IRIS_FINDER_MODEL = "finder-R9f";
   const IRIS_READER_MODEL = "B2-x1";
   const Budget = (typeof OcrBudget !== "undefined" && OcrBudget) ? OcrBudget : null;
+  // GitHub : fast-change-check pacing constants. While the game is
+  // focused and IRIS is reading, the scan loop wakes about every second and
+  // only runs the full world read when the picture changed, a plate is
+  // unconfirmed, or an unread candidate is retrying (SENTRY-HUD-Source
+  // and behavior, ported). UNREAD_RETRY_MAX_MS caps how long a
+  // detected-but-unread plate keeps the retry cadence.
+  const FAST_CHECK_MS = Budget && Number(Budget.INTERVAL_FAST_CHECK_MS) > 0
+    ? Number(Budget.INTERVAL_FAST_CHECK_MS)
+    : 1000;
+  const UNREAD_RETRY_MAX_MS = Budget && Number(Budget.UNREAD_RETRY_MAX_MS) > 0
+    ? Number(Budget.UNREAD_RETRY_MAX_MS)
+    : 15000;
   // 0.1.140 (READER-1, ticket 1422): the preview and crop canvases and the
   // debug-crop budget state are gone with the reader debug capture.
   const canvases = { world: {}, full: {}, chat: {}, mean: {} };
   let worldRecycle = Budget ? Budget.freshWorkerState(Date.now()) : { jobs: 0, startedAt: 0 };
   let chatRecycle = Budget ? Budget.freshWorkerState(Date.now()) : { jobs: 0, startedAt: 0 };
   let lastFingerprint = "";
+  // GitHub : the byte-hash fingerprint of the last full frame the cheap
+  // change check saw (separate from lastFingerprint, which stays in the
+  // legacy w/h/mean/sample form for the backoff bookkeeping and tests).
+  let lastGateFingerprint = "";
+  // GitHub : local region fingerprints of the plates held after the last
+  // read round (key -> {fp, box} with box in native-frame pixels). A steady
+  // full-frame fingerprint with a CHANGED plate region is not a steady
+  // picture: a plate moving in flight changes its own region every frame.
+  let plateRegions = new Map();
+  // GitHub review fix 2: the world tags of the last FULL world read.
+  // A skipped cheap check must not emit an empty tag set (the reader status
+  // flipped to "Reader: scanning" and the zero-filled list reached the HUD
+  // on every skipped check): while the world frame is unchanged, the
+  // previously read world tags are carried forward and merged with chat
+  // tags. A real full read that finds no plates still clears them. The
+  // existing 5000 ms hold in tag-retention.js is untouched.
+  let lastWorldTags = [];
   let recycleLock = null;
   let recognizeInFlight = 0;
   let runId = 0;
@@ -688,6 +896,9 @@ const NameReader = (() => {
       canvas = world.canvas;
       ctx = world.ctx;
       lastFingerprint = "";
+      lastGateFingerprint = "";
+      // GitHub review fix 2: a fresh start carries no world tags.
+      lastWorldTags = [];
       running = true;
       // : on the iris path do not demand a tesseract world worker at
       // start — schedule the first tick right away; the tick creates what the
@@ -823,6 +1034,12 @@ const NameReader = (() => {
     canvas = world.canvas;
     ctx = world.ctx;
     lastFingerprint = "";
+    lastGateFingerprint = "";
+    // GitHub : a fresh start re-reads everything; no stale region holds.
+    plateRegions = new Map();
+    // GitHub review fix 2: a fresh start carries no world tags.
+    lastWorldTags = [];
+    clearUnreadPlates();
     if (myRun !== runId) {
       if (stream) {
         keepStream(stream, streamKey); // superseded start: a later start can reuse it
@@ -1175,8 +1392,7 @@ const NameReader = (() => {
     const myRun = runId;
     if (!running || !video || myRun !== runId) return;
     // F31-01: watchdog check at tick start (unified, never tears down capture).
-    // When it fires it has already scheduled the next tick — end this tick
-    // instead of continuing into a pass that would race the scheduled tick.
+    // When it fires it has already scheduled the next tick.
     if (await watchdogIfSilent()) return;
     if (myRun !== runId || !running) return;
     // F31-04: a frozen capture is restarted, not re-read.
@@ -1189,6 +1405,8 @@ const NameReader = (() => {
     let tickBlack = false;
     let tickHasUnconfirmed = false;
     let skipSchedule = false;
+    // GitHub hoisted tick state for the finally block and the gate.
+    let irisPath = false, fullW = 0, fullH = 0, frameBytes = null, result = null, tags = [], gateSkip = false;
     try {
       if (worldWorkerRequired()) {
         try {
@@ -1239,11 +1457,15 @@ const NameReader = (() => {
       fullCanvas = fullSlot.canvas;
       fullCtx = fullSlot.ctx;
       fullCtx.drawImage(video, 0, 0, w, h);
-      const fullW = w;
-      const fullH = h;
+      fullW = w;
+      fullH = h;
+      // GitHub : the native RGB24 frame of THIS tick. Extracted once;
+      // the IRIS read uses it directly and the cheap change check hashes it
+      // (full-frame fingerprint plus padded per-plate region hashes).
+      frameBytes = null;
       // : the iris path reads native-resolution frames and must NOT
       // apply the WORLD_MAX downscale constants; the tesseract path downscales.
-      const irisPath = nameReaderEngine === "iris" && !irisFailedThisSession;
+      irisPath = nameReaderEngine === "iris" && !irisFailedThisSession;
       let ws = 1;
       if (!irisPath) ws = Math.min(1, WORLD_MAX_W / w, WORLD_MAX_H / h);
       w = Math.max(1, Math.round(w * ws));
@@ -1290,24 +1512,132 @@ const NameReader = (() => {
         skipSchedule = true;
         return;
       }
-      let result;
+      // GitHub (port of SENTRY-HUD 0.1.7-0.1.9 reader pacing, SENTRY-HUD
+      // reader-supervisor issue / SENTRY-HUD-Source): while the game
+      // is focused and IRIS is reading, the scan loop wakes about every
+      // second and only runs the full world read when the picture changed,
+      // a plate is unconfirmed, or an unread candidate is retrying. The
+      // cheap check hashes EVERY pixel of the full-resolution frame (a small
+      // new nameplate on a 3440x1440 frame still counts as a change), plus
+      // padded per-plate region hashes so a plate moving in flight counts
+      // even when the rest of the frame is steady. Chat reading is NOT part
+      // of the gate: the chat pass below runs on every real scan tick, and
+      // the user's intervalMs (when it is faster than the fast check) is
+      // honored because the gate skips at most FAST_CHECK_MS - 1.
+      // gateSkip is hoisted with the other tick state above.
+      let gateFocused = true;
+      let gateUnreadPinned = false;
+      if (irisPath && !tickBlack) {
+        const nowMs = Date.now();
+        try { gateFocused = await sourceFocused(); } catch { gateFocused = true; }
+        gateUnreadPinned = hasRecentUnreadPlates(nowMs);
+        // GitHub review fix (round 3): a plate still unconfirmed
+        // (confirm.js) triggers a full read on ANY frame brightness, not
+        // only on a dark one. The old check was dead code: this block only
+        // runs when !tickBlack, so tickMean < 4 could never hold here and
+        // an unconfirmed plate never re-read on a normal steady frame.
+        // Bounded by the stale limit inside countUnconfirmedOnscreenPlates;
+        // unfocused, black-frame and empty-frame pacing still win upstream.
+        const gateHasUnconfirmed = gateFocused
+          && countUnconfirmedOnscreenPlates(nowMs) > 0;
+        if (gateFocused && intervalMs >= FAST_CHECK_MS && !gateHasUnconfirmed && !gateUnreadPinned) {
+          // Native RGB24 bytes for this tick's cheap check (extracted once;
+          // the IRIS read below reuses them).
+          if (!frameBytes) {
+            const nativeBytes = fullCtx.getImageData(0, 0, fullW, fullH).data;
+            frameBytes = new Uint8Array(nativeBytes.length / 4 * 3);
+            for (let i = 0, j = 0; i < nativeBytes.length; i += 4, j += 3) {
+              frameBytes[j] = nativeBytes[i];
+              frameBytes[j + 1] = nativeBytes[i + 1];
+              frameBytes[j + 2] = nativeBytes[i + 2];
+            }
+          }
+          const fp = Budget ? Budget.frameFingerprint({
+            bytes: frameBytes,
+            w: fullW,
+            h: fullH,
+            mean: tickMean,
+          }) : "";
+          let regionChanged = false;
+          if (Budget && plateRegions.size) {
+            for (const entry of plateRegions.values()) {
+              const boxFp = Budget.regionFingerprint({
+                bytes: frameBytes,
+                w: fullW,
+                h: fullH,
+                box: entry && entry.box,
+              });
+              if (boxFp && entry.fp && boxFp !== entry.fp) {
+                regionChanged = true;
+                break;
+              }
+            }
+          }
+          const gateChanged = Budget
+            ? (!fp || !Budget.framesLookSame(fp, lastGateFingerprint) || regionChanged)
+            : true;
+          if (!gateChanged) {
+            gateSkip = true;
+            schedule(Math.min(FAST_CHECK_MS, intervalMs));
+          } else {
+            lastGateFingerprint = fp || lastGateFingerprint;
+          }
+        }
+      }
       // (GPL-36): finder/reader timings. The wasm module runs finder
       // and reader in ONE call (native/iris-wasm detect_and_read), so the
       // worker wall time is sampled for both rings: an honest per-stage split
       // needs a wasm change the reader cannot make from here.
       const readStartedAt = Date.now();
-      if (irisPath) {
+      if (gateSkip) {
+        // Cheap change check found a steady picture with nothing to pin a
+        // read: skip the full world read entirely this tick. Review fix 2:
+        // a skipped check must NOT emit an empty tag set (that flipped the
+        // reader status to "Reader: scanning" and sent the zero-filled list
+        // to the HUD on every skipped check). The previously read world
+        // tags are carried forward while the world frame is unchanged and
+        // merged with fresh chat tags; the existing 5000 ms hold in
+        // tag-retention.js is untouched. A REAL full read that finds no
+        // plates still clears them (that path updates lastWorldTags below).
+        const carried = lastWorldTags.slice();
+        const out = carried.slice();
+        const have = new Set(out.map((t) => String(t.handle || "").toLowerCase()));
+        try {
+          const chatTags = await chatPass();
+          consecutiveFailures.chat = 0;
+          for (const tag of chatTags) {
+            const key = String(tag.handle || "").toLowerCase();
+            if (!have.has(key)) { have.add(key); out.push(tag); }
+          }
+        } catch (err) {
+          consecutiveFailures.chat += 1;
+          if (stats) {
+            stats.errors += 1;
+            stats.lastError = `chat: ${String((err && (err.name || err.message)) || err).slice(0, 100)}`;
+          }
+          await checkConsecutiveFailures("chat");
+        }
+        const outTags = Budget ? Budget.capTags(out) : out;
+        if (typeof onTags === "function" && myRun === runId && running) onTags(outTags);
+        // The finally block schedules the next fast check (gateSkip) instead
+        // of a backoff, so the loop keeps waking about every second. Return
+        // here so the fall-through Parse.extractFromOcr(null) path does not
+        // overwrite the carried tags with an empty list at the second onTags.
+        return;
+      } else if (irisPath) {
         try {
           const iw = await spawnIrisWorker();
           // rework 4042 item (4): the native full-resolution frame
           // as RGB24 bytes; native width/height and the native window height
           // go to the finder (readFrame(frameBytes, width, height, windowHeight)).
-          const nativeBytes = fullCtx.getImageData(0, 0, fullW, fullH).data;
-          const frameBytes = new Uint8Array(nativeBytes.length / 4 * 3);
-          for (let i = 0, j = 0; i < nativeBytes.length; i += 4, j += 3) {
-            frameBytes[j] = nativeBytes[i];
-            frameBytes[j + 1] = nativeBytes[i + 1];
-            frameBytes[j + 2] = nativeBytes[i + 2];
+          if (!frameBytes) {
+            const nativeBytes = fullCtx.getImageData(0, 0, fullW, fullH).data;
+            frameBytes = new Uint8Array(nativeBytes.length / 4 * 3);
+            for (let i = 0, j = 0; i < nativeBytes.length; i += 4, j += 3) {
+              frameBytes[j] = nativeBytes[i];
+              frameBytes[j + 1] = nativeBytes[i + 1];
+              frameBytes[j + 2] = nativeBytes[i + 2];
+            }
           }
           result = await iw.readFrame(frameBytes, fullW, fullH, fullH);
         } catch (err) {
@@ -1339,17 +1669,20 @@ const NameReader = (() => {
         }
         result = await workers.recognizeWithLimit("world", worker, canvas, "world OCR");
       }
-      if (stats) noteReadMs(stats, Date.now() - readStartedAt);
-      if (Budget) worldRecycle.jobs += 1;
+      if (!gateSkip) {
+        if (stats) noteReadMs(stats, Date.now() - readStartedAt);
+        if (Budget) worldRecycle.jobs += 1;
+      }
       // Issue : an IRIS reply ({type:"result", items:[...]}) goes through
       // the IRIS-to-tag adapter (fractional positions, contact codes dropped);
       // the Tesseract path stays on Parse.extractFromOcr.
-      let tags;
       if (isIrisReply(result)) {
         tags = irisReplyToTags(result, fullW, fullH, {
           includeGlobalTags: readerOpts.includeGlobalTags !== false,
           includeGlobalContacts: readerOpts.includeGlobalContacts !== false,
           reticle,
+          // Issue : the captured RGB24 frame for plate colour sampling.
+          frameBytes,
         });
       } else {
         tags = Parse
@@ -1390,7 +1723,28 @@ const NameReader = (() => {
           tags = confirmedOut.map((r) => Object.assign({}, r.tag, {
             confirmed: r.output && r.output.confidence === "confirmed",
             confirmedSeen: r.event === Confirm.PolicyEvent.ConfirmedSeen,
+            // Issue : the confirmed plate's sampled colour, when this
+            // read sampled one (r.tag.colourName). Unreadable samples stay
+            // absent; the reader-side lookup keeps the last readable colour.
+            plateColour: r.tag && r.tag.colourName ? r.tag.colourName : undefined,
           }));
+          // Issue : remember the last readable sampled colour per
+          // confirmed handle. A confirmed tag without a fresh readable
+          // sample falls back to the held colour so the stance never
+          // flickers between reads of the same plate.
+          for (const t of tags) {
+            if (!t || !t.confirmed) continue;
+            const key = String(t.handle || "").trim().toLowerCase();
+            if (!key) continue;
+            if (t.plateColour) plateColourLookup[key] = t.plateColour;
+            else if (plateColourLookup[key]) t.plateColour = plateColourLookup[key];
+            // Issue : the observed stance for the local in-memory
+            // lookup (confirmed handle -> hostile/ally/neutral). Unknown
+            // or ambiguous colours never produce a stance.
+            t.plateStance = PlateColor && typeof PlateColor.stanceForColour === "function"
+              ? PlateColor.stanceForColour(t.plateColour)
+              : null;
+          }
         } catch (err) {
           // Confirmation must never break a read: on any internal error the
           // plain tags go through unchanged.
@@ -1398,6 +1752,11 @@ const NameReader = (() => {
           confirmStates = null;
         }
       }
+      // GitHub review fix 2: remember this FULL read's world tags (chat
+      // tags are merged below and never carried). A skipped cheap check
+      // re-emits them while the world frame is unchanged; a real read that
+      // finds no plates replaces the book with [], which clears the tags.
+      lastWorldTags = tags.slice();
       try {
         const chatTags = await chatPass();
         consecutiveFailures.chat = 0;
@@ -1430,7 +1789,13 @@ const NameReader = (() => {
       // Issue : remember whether any plate is still unconfirmed after this
       // pass, so the unchanged-frame backoff below can be capped at 1500 ms
       // while a plate near confirmation keeps being re-read.
-      tickHasUnconfirmed = countUnconfirmedPlates(Date.now());
+      tickHasUnconfirmed = countUnconfirmedOnscreenPlates(Date.now());
+      // GitHub (port of SENTRY-HUD itemIsUnreadCandidate): IRIS items
+      // with plausible geometry and no accepted name are unread candidates
+      // — the finder saw a nameplate, IRIS could not read a name from it.
+      // Count them BEFORE the adapter drops the nameless plates, so the
+      // unread-retry cap below keeps the reader retrying them at 1500 ms.
+      if (irisPath) noteUnreadCandidates(result, fullW, fullH, Date.now());
       // 0.1.140 (READER-1, ticket 1422): the per-tag debug crop capture
       // (ocrText/screenshotPng under readerOpts.debugReader) is removed.
       const outTags = Budget ? Budget.capTags(tags) : tags;
@@ -1454,6 +1819,13 @@ const NameReader = (() => {
       maybeDiag(false);
       if (!running) return;
       // Always schedule the next tick — never leave the loop dangling.
+      // GitHub : a cheap-check skip is NOT a backoff: schedule the next
+      // fast check instead of the 10 s worker-create backoff, or the loop
+      // would never wake about every second.
+      if (gateSkip) {
+        schedule(Math.min(FAST_CHECK_MS, intervalMs));
+        return;
+      }
       if (skipSchedule || failed || empty) {
         schedule(createBackoffMs.world || workers.CREATE_BACKOFF_MIN_MS, true);
         return;
@@ -1461,14 +1833,72 @@ const NameReader = (() => {
       let focused = true;
       try { focused = await sourceFocused(); } catch { focused = true; }
       if (myRun !== runId || !running) return;
+      // GitHub : the full-frame fingerprint for the backoff bookkeeping
+      // keeps the legacy w/h/mean/sample string form (the cheap change check
+      // above hashes the actual pixels instead).
       const fp = Budget ? Budget.frameFingerprint({
-        w: canvas && canvas.width,
-        h: canvas && canvas.height,
+        w: irisPath ? fullW : (canvas && canvas.width),
+        h: irisPath ? fullH : (canvas && canvas.height),
         mean: tickMean,
         sample: tickSample,
       }) : "";
+      // GitHub : after a FULL world read the gate's baseline must move
+      // to what this read actually saw, or the next cheap check would see a
+      // "changed" picture forever and the fast cadence would never engage.
+      // The cheap-check path already stamps lastGateFingerprint itself.
+      if (irisPath && !gateSkip && frameBytes && Budget) {
+        const gateFp = Budget.frameFingerprint({
+          bytes: frameBytes,
+          w: fullW,
+          h: fullH,
+          mean: tickMean,
+        });
+        if (gateFp) lastGateFingerprint = gateFp;
+      }
+      // GitHub : refresh the padded per-plate region fingerprints from
+      // this pass's IRIS reply (world tags only; chat tags have no plate
+      // geometry). The gate compares the NEXT tick's padded region hashes
+      // against these, so a plate moving in flight counts as a change.
+      if (irisPath && Budget && isIrisReply(result)) {
+        const nextRegions = new Map();
+        for (const t of tags) {
+          if (!t || t.chat) continue;
+          const box = {
+            x: (Number(t.x) || 0) * fullW,
+            y: (Number(t.y) || 0) * fullH,
+            w: (Number(t.w) || 0) * fullW,
+            h: (Number(t.h) || 0) * fullH,
+          };
+          const rfp = Budget.regionFingerprint({
+            bytes: frameBytes,
+            w: fullW,
+            h: fullH,
+            box,
+          });
+          if (rfp) {
+            const key = `${Math.round(box.x)},${Math.round(box.y)}`;
+            nextRegions.set(key, { fp: rfp, box });
+          }
+        }
+        plateRegions = nextRegions;
+      } else if (irisPath) {
+        // No IRIS-shaped reply this pass: nothing to hold region checks on.
+        plateRegions = new Map();
+      }
       const changed = Budget ? !Budget.framesLookSame(fp, lastFingerprint) : true;
       lastFingerprint = fp || lastFingerprint;
+      const unreadPinned = hasRecentUnreadPlates(Date.now());
+      if (unreadPinned && !focused) clearUnreadPlates();
+      // GitHub : only a fresh IRIS reply with an unread candidate (or no
+      // IRIS reply at all) re-stamps the pin. A tesseract pass or an all-read
+      // IRIS reply lets the 15 s cap expire instead of pinning forever.
+      if (irisPath && isIrisReply(result)) {
+        if (unreadPlates.length === 0) clearUnreadPlates();
+      } else if (irisPath) {
+        // No IRIS reply this pass (e.g. the tesseract fallback): the unread
+        // evidence is gone; let the cap run out.
+        clearUnreadPlates();
+      }
       const next = Budget
         ? Budget.nextInterval({
           baseMs: readerOpts.intervalMs || 1600,
@@ -1478,6 +1908,14 @@ const NameReader = (() => {
           black: tickBlack,
           hadTags: tickHadTags,
           hasUnconfirmed: tickHasUnconfirmed,
+          hasUnreadRetry: unreadPinned,
+          // GitHub review fix 1: while the game is focused and IRIS is
+          // reading, the check right after this full read lands on the ~1 s
+          // fast cadence, and the FIRST retry of an unread candidate stays
+          // within 1500 ms (the unread cap applies to every retry, the
+          // first included). A faster user interval is never slowed below
+          // its clamp floor; unfocused/black/empty pacing wins upstream.
+          fastCheck: irisPath && focused && !tickBlack,
         })
         : intervalMs;
       schedule(next);
@@ -1527,6 +1965,20 @@ const NameReader = (() => {
     chatRegion = null;
     chatMisses = 0;
     lastFingerprint = "";
+    lastGateFingerprint = "";
+    // GitHub : stop clears the held region fingerprints and unread pins.
+    plateRegions = new Map();
+    // GitHub review fix 2: stop clears the carried world tags.
+    lastWorldTags = [];
+    clearUnreadPlates();
+    // GitHub review fix (round 3): a fresh start carries no confirm
+    // plate states either; a stale unconfirmed plate from a previous run
+    // must not pin the gate of the new one.
+    confirmStates = null;
+    confirmPolicy = null;
+    // Issue : the reader stopped -> the local plate-colour lookup is
+    // cleared with it (in-memory only; nothing was ever stored or sent).
+    for (const key of Object.keys(plateColourLookup)) delete plateColourLookup[key];
     onTags = null;
   }
 
@@ -1571,6 +2023,10 @@ const NameReader = (() => {
     isGameWaiting: gameIsWaiting,
     updateOptions,
     extractHandles,
+    // Issue : the local in-memory plate-colour lookup (confirmed handle
+    // -> last readable sampled colour). Read by the reader-side pass; the
+    // reader stop clears it internally.
+    plateColourLookup,
   };
   if (TEST_HARNESS) {
     api._test = {
@@ -1620,6 +2076,27 @@ const NameReader = (() => {
       gameWaiting() { return gameIsWaiting(); },
       KEEP_STREAM_MS,
       keptStream() { return keptStream; },
+      // GitHub test seam: the gate's own byte-hash fingerprint of the
+      // last full frame it saw (diagnostics only).
+      gateFingerprint() { return lastGateFingerprint; },
+      // GitHub test seams (behavior of the cheap change check):
+      FAST_CHECK_MS,
+      UNREAD_RETRY_MAX_MS,
+      unreadPlateCount() { return unreadPlates.length; },
+      unreadRecent() { return hasRecentUnreadPlates(Date.now()); },
+      plateRegionCount() { return plateRegions.size; },
+      // GitHub review fix (round 3) test seams: plates confirm.js still
+      // holds as unconfirmed, and the stale limit bounding those retries.
+      confirmPlateCount() { return confirmStates ? confirmStates.size : 0; },
+      unconfirmedPlateCount() { return countUnconfirmedPlates(Date.now()); },
+      UNCONFIRMED_STALE_MS,
+      lastFingerprint() { return lastFingerprint; },
+      // GitHub review fix 2 test seam: the world tags carried forward
+      // while the world frame is unchanged (diagnostics only).
+      carriedWorldTagCount() { return lastWorldTags.length; },
+      // GitHub review fix 3 test seam: the unread-candidate predicate
+      // itself, so a test can check a nonempty invalid name is counted.
+      itemIsUnreadCandidate(it, w, h) { return itemIsUnreadCandidate(it, w, h); },
     };
   }
   return api;

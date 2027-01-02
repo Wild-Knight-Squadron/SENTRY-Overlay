@@ -71,10 +71,15 @@ const TYPE_IDS = Object.freeze(["globalChat", "party", "target", "nearby"]);
 // REP-139-34: communityReputation and communityTags are selectable info
 // fields; they stay unchecked by default for every name-reader type (the
 // per-type default field lists below are unchanged).
+// Issue : stance is the nameplate-colour Stance field (Hostile / Ally /
+// Neutral, sampled locally from the detected plate colour); it is unchecked
+// by default for every type like the REP-139-34 fields. stanceMarker is a
+// separate off-by-default per-type option (small coloured dot next to the
+// name), not an info field.
 const FIELD_IDS = Object.freeze([
   "mainOrg", "auxOrgs", "intelTags", "reputation", "orgActivities",
   "rank", "party", "ship", "mapped", "nLinks", "time", "location",
-  "communityReputation", "communityTags",
+  "communityReputation", "communityTags", "stance",
 ]);
 
 // REP-139-35 (): the builder-facing projection of the shared
@@ -158,6 +163,7 @@ function defaultTypeConfig(typeId) {
   return {
     enabled: DEFAULT_TYPE_ENABLED[typeId],
     fields: DEFAULT_TYPE_FIELDS[typeId].slice(),
+    stanceMarker: false,
     anchor: DEFAULT_TYPE_ANCHOR[typeId],
     layout: "stacked",
     gapPx: 4,
@@ -279,12 +285,14 @@ function normalizeWidgets(value, fallback) {
  */
 function normalizeTypeConfig(raw, typeId) {
   if (!TYPE_IDS.includes(typeId)) {
-    return { enabled: false, fields: ["mainOrg"], anchor: "top", layout: "stacked", gapPx: 4 };
+    return { enabled: false, fields: ["mainOrg"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 };
   }
   const src = isPlainObject(raw) ? raw : {};
   return {
     enabled: normalizeEnabled(src.enabled, DEFAULT_TYPE_ENABLED[typeId]),
     fields: normalizeFields(src.fields, DEFAULT_TYPE_FIELDS[typeId]),
+    // Issue : the small stance marker is off by default for every type.
+    stanceMarker: normalizeEnabled(src.stanceMarker, false),
     anchor: normalizeAnchor(src.anchor, DEFAULT_TYPE_ANCHOR[typeId]),
     layout: normalizeLayout(src.layout, "stacked"),
     gapPx: clampGapPx(src.gapPx, 4),
@@ -410,6 +418,11 @@ function applyPatch(current, patch) {
         fields: pType.fields !== undefined
           ? normalizeFields(pType.fields, bType.fields)
           : bType.fields.slice(),
+        // Issue : the stance marker switch patches per type, off by
+        // default; a missing patch value keeps the current setting.
+        stanceMarker: pType.stanceMarker !== undefined
+          ? normalizeEnabled(pType.stanceMarker, bType.stanceMarker)
+          : bType.stanceMarker,
         anchor: pType.anchor !== undefined
           ? normalizeAnchor(pType.anchor, bType.anchor)
           : bType.anchor,
@@ -479,7 +492,7 @@ function typeConfig(config, typeId) {
   if (Object.prototype.hasOwnProperty.call(types, typeId)) return types[typeId];
   // Unknown type: a disabled default type (never undefined, never a
   // prototype key like "constructor").
-  return { enabled: false, fields: ["mainOrg"], anchor: "top", layout: "stacked", gapPx: 4 };
+  return { enabled: false, fields: ["mainOrg"], stanceMarker: false, anchor: "top", layout: "stacked", gapPx: 4 };
 }
 
 module.exports = {

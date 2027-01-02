@@ -9,6 +9,9 @@
  * - Preferred: GET /api/v1/intel/lists/picker → { groups, lists, default_list_id, manage_url }
  * groups = eligible Share Groups (members-only groups the user is in, private groups they created).
  * API visibility "public" means members only: the server never shows a group to non-members.
+ * Sharing pickers also hide groups marked can_share === false or ignored :
+ * mergeShareSuggest(api, q, results, { shareOnly: true }) drops group suggestions the user cannot
+ * share into; mentions keep the default unfiltered merge.
  * - Fallback while picker is unreleased: GET /intel/groups (owned) + /intel/groups/memberships
  * + /intel/lists (legacy dissemination lists) + /intel/defaults.
  * - Typeahead still uses GET /api/v1/intel/suggest; Overlay merges eligible Share Groups client-side.
@@ -70,12 +73,49 @@
     return out;
   }
 
-  function shareGroupsFromPicker(data) {
+  // Sharing-side guard: a group the server marks unshareable or that the user
+  // ignored must never appear in a sharing picker (dropdown, autocomplete or
+  // default prefill). Unknown permission is NOT covered here: picker rows
+  // carry no can_share flag because the picker endpoint already filters to
+  // shareable groups. The sharing gate uses groupCanShare() instead.
+  function groupShareable(g) {
+    if (!g) return false;
+    if (g.can_share === false) return false;
+    const ignored = g.ignored || g.ignored_by_me || g.is_ignored;
+    if (ignored) return false;
+    return true;
+  }
+
+  function groupIgnored(g) {
+    return Boolean(g && (g.ignored || g.ignored_by_me || g.is_ignored));
+  }
+
+  // Sharing gate, per picker source:
+  // - picker source: the picker endpoint already filtered to shareable
+  // groups, so a row with no can_share flag is shareable unless explicitly
+  // marked unshareable or ignored.
+  // - fallback source: memberships carry unknown permissions, so only a row
+  // explicitly marked can_share === true and not ignored passes; groups
+  // missing from the permission list stay unknown and are omitted.
+  function groupCanShare(g, source) {
+    if (!g) return false;
+    if (groupIgnored(g)) return false;
+    if (g.can_share === false) return false;
+    return source === "fallback" ? g.can_share === true : g.can_share !== false;
+  }
+
+  function shareGroupsFromPicker(data, opts) {
+    const shareOnly = Boolean(opts && opts.shareOnly);
     const groups = (data && data.groups) || [];
     const lists = (data && data.lists) || [];
     const out = [];
     const seen = new Set();
     groups.forEach((g) => {
+      // Default (Settings, mentions) keeps every group. Sharing callers opt in
+      // to shareOnly: groups the picker data marks unshareable, that the user
+      // ignored, or (fallback source) with unknown permission stay in the
+      // shared picker data but never leave a sharing picker.
+      if (shareOnly && !groupCanShare(g, data && data.source)) return;
       const id = String(g.id);
       seen.add("group:" + id);
       out.push({
@@ -117,31 +157,39 @@
     return Number((err && err.status) || 0);
   }
 
-  async function loadPickerFallback(api) {
-    const safe = async (path) => {
-      try {
-        return await api(path);
-      } catch (err) {
-        const code = statusOf(err);
-        if (code === 404 || code === 400 || code === 501) return {};
-        throw err;
+  // Reconcile fallback groups (owned + public memberships) against
+  // GET /api/v1/intel/share-groups WITHOUT mutating them: each row gets a
+  // server-side can_share flag stamped from the permission list when the
+  // endpoint is available (an explicit list is authoritative: a group missing
+  // from it gets can_share false, unknown permission). The shared rows the
+  // permission list does not mark shareable are never mutated, so Settings
+  // keeps showing every group including ignored ones. The fallback rows keep
+  // whatever permission they already carried (the memberships endpoint may
+  // flag some); the sharing gate decides from that stamp alone.
+  async function stampShareable(api, groups) {
+    let resp;
+    try {
+      resp = await api("/api/v1/intel/share-groups");
+    } catch (_) {
+      return groups;
+    }
+    const rows = Array.isArray(resp) ? resp : ((resp && resp.groups) || []);
+    const byId = new Map();
+    rows.forEach((g) => {
+      if (!g || g.id == null) return;
+      byId.set(String(g.id), g);
+    });
+    return groups.map((g) => {
+      const match = byId.get(String(g && g.id));
+      if (match) {
+        // The permission list is authoritative for groups it carries.
+        return Object.assign({}, g, { can_share: match.can_share !== false });
       }
-    };
-    const groupsResp = await safe("/api/v1/intel/groups");
-    const memResp = await safe("/api/v1/intel/groups/memberships");
-    const listsResp = await safe("/api/v1/intel/lists");
-    const defaultsResp = await safe("/api/v1/intel/defaults");
-    const groups = eligibleGroups(groupsResp.groups || [], memResp.groups || []);
-    const lists = listsResp.lists || [];
-    const defList = lists.find((l) => l.is_default);
-    return {
-      groups,
-      lists,
-      default_list_id: defList && defList.id,
-      manage_url: MANAGE_URL,
-      defaults: defaultsResp.defaults || [],
-      source: "fallback",
-    };
+      // Not on the permission list: unknown permission unless the row itself
+      // explicitly marks the group shareable and not ignored.
+      if (g.can_share === true && !groupIgnored(g)) return g;
+      return Object.assign({}, g, { can_share: false });
+    });
   }
 
   let pickerCache = null;
@@ -175,18 +223,87 @@
       const code = statusOf(err);
       if (code && code !== 404 && code !== 400 && code !== 501) throw err;
     }
-    const data = await loadPickerFallback(api);
+    const safe = async (path) => {
+      try {
+        return await api(path);
+      } catch (err) {
+        const code = statusOf(err);
+        if (code === 404 || code === 400 || code === 501) return {};
+        throw err;
+      }
+    };
+    const groupsResp = await safe("/api/v1/intel/groups");
+    const memResp = await safe("/api/v1/intel/groups/memberships");
+    const listsResp = await safe("/api/v1/intel/lists");
+    const defaultsResp = await safe("/api/v1/intel/defaults");
+    let groups = eligibleGroups(groupsResp.groups || [], memResp.groups || []);
+    groups = await stampShareable(api, groups);
+    const lists = listsResp.lists || [];
+    const defList = lists.find((l) => l.is_default);
+    const data = {
+      groups,
+      lists,
+      default_list_id: defList && defList.id,
+      manage_url: MANAGE_URL,
+      defaults: defaultsResp.defaults || [],
+      source: "fallback",
+    };
     pickerCache = { ts: Date.now(), data };
     return data;
   }
 
-  async function mergeShareSuggest(api, q, results) {
+  async function loadPickerFallback(api) {
+    return loadPicker(api);
+  }
+
+  // Shareable group ids as strings (explicitly marked, not ignored), for
+  // share-picking callers and local suggestion filters.
+  async function shareableGroupIds(api) {
+    try {
+      const data = await loadPicker(api);
+      return shareGroupsFromPicker(data, { shareOnly: true })
+        .filter((g) => g.kind === "group")
+        .map((g) => String(g.id));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // shareOnly (sharing pickers): keep a group suggestion only when it is
+  // explicitly shareable per the picker permission data. Citizens and
+  // organizations are never filtered; ids compare as strings, never against
+  // legacy list ids. On picker load failure only groups explicitly marked
+  // can_share === true survive; unknown or unshareable group rows are dropped
+  // and existing shares are never cleared here (chips are added separately).
+  async function mergeShareSuggest(api, q, results, opts) {
+    const shareOnly = Boolean(opts && opts.shareOnly);
     const out = (results || []).slice();
     const seen = new Set(out.map((r) => `${r.type}:${r.id}`));
     try {
       const data = await loadPicker(api);
       const needle = String(q || "").toLowerCase();
-      shareGroupsFromPicker(data).forEach((g) => {
+      let items;
+      let allowed = null;
+      if (shareOnly) {
+        items = shareGroupsFromPicker(data, { shareOnly: true });
+        // Legacy list ids share the numeric id space with group ids, so the
+        // allow set is built from group rows only.
+        allowed = new Set(items.filter((g) => g.kind === "group").map((g) => String(g.id)));
+        items = items.filter((g) => allowed.has(String(g.id)));
+        const keep = [];
+        out.forEach((r) => {
+          // Server suggest rows carry every membership and may be marked
+          // unshareable or ignored themselves; drop those even when the group
+          // is otherwise eligible.
+          if (r && r.type === "group" && (!allowed.has(String(r.id)) || !groupShareable(r))) return;
+          keep.push(r);
+        });
+        out.length = 0;
+        keep.forEach((r) => out.push(r));
+      } else {
+        items = shareGroupsFromPicker(data);
+      }
+      items.forEach((g) => {
         const name = String(g.name || "");
         if (needle && !name.toLowerCase().includes(needle) && String(g.id) !== String(q)) return;
         // Typeaheads share citizen/org/group rows. Legacy lists apply via the Share Group dropdown.
@@ -197,7 +314,20 @@
         seen.add(key);
         out.push(item);
       });
-    } catch (_) { /* suggest still works without picker */ }
+    } catch (_) {
+      if (shareOnly) {
+        // Load failure must not clear shares or block the typeahead: keep
+        // citizens and organizations and any group explicitly marked
+        // shareable (can_share === true) and not ignored; drop unknown or
+        // unshareable group rows. Permission is unknown here, so the gate
+        // fails closed.
+        for (let i = out.length - 1; i >= 0; i -= 1) {
+          const r = out[i];
+          if (r && r.type === "group" && !groupCanShare(r, "fallback")) out.splice(i, 1);
+        }
+      }
+      /* suggest still works without picker */
+    }
     return out;
   }
 
@@ -224,7 +354,7 @@
       host.innerHTML = `<p class="muted">Could not load Share Groups. <a href="${manageHref(MANAGE_URL)}" data-external>Manage Share Groups</a></p>`;
       return null;
     }
-    const items = shareGroupsFromPicker(data);
+    const items = shareGroupsFromPicker(data, { shareOnly: true });
     const manage = (data && data.manage_url) || MANAGE_URL;
     if (!items.length) {
       host.innerHTML = `<p class="dissem-picker-empty"><a class="dissem-picker-manage" href="${manageHref(manage)}" data-external>Create a Share Group</a></p>`;
@@ -541,7 +671,7 @@
           try {
             const data = await api(`/api/v1/intel/suggest?q=${encodeURIComponent(q)}`);
             let items = data.results || [];
-            items = await mergeShareSuggest(api, q, items);
+            items = await mergeShareSuggest(api, q, items, { shareOnly: true });
             results.innerHTML = items.map((item, idx) =>
               `<button type="button" class="intel-ac-option" data-idx="${idx}">${escapeHtml(item.label || item.id)}</button>`
             ).join("") || `<p class="muted">No matches.</p>`;
@@ -596,9 +726,12 @@
     eligibleGroups,
     canManageGroup,
     shareGroupsFromPicker,
+    groupShareable,
+    groupCanShare,
     mergeShareSuggest,
     loadPicker,
     loadPickerFallback,
+    shareableGroupIds,
     clearPickerCache,
     mount,
     fieldMarkup,

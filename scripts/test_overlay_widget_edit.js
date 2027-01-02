@@ -104,7 +104,7 @@ assert.strictEqual(Hud.GRID_PX, 8);
   assert.ok(corner.x >= 0 && corner.y >= 0);
 }
 
-// ─── add/remove: palette adds supported types only, once each ───
+// ─── add/remove: palette adds supported types, feed once, contacts repeat ───
 
 {
   let layout = Hud.withDefaults({ items: [] }, HOST);
@@ -112,15 +112,21 @@ assert.strictEqual(Hud.GRID_PX, 8);
   layout = Hud.addItem(layout, "contacts", HOST);
   layout = Hud.addItem(layout, "feed", HOST);
   assert.strictEqual(layout.items.length, 2);
-  layout = Hud.addItem(layout, "contacts", HOST);
+  // : contact widgets repeat only when bound to a saved view; a second
+  // UNBOUND contacts widget is refused (it would duplicate the main list,
+  // review finding 6). The feed never duplicates.
+  layout = Hud.addItem(layout, "contacts", HOST, { viewId: "party" });
   layout = Hud.addItem(layout, "feed", HOST);
-  assert.strictEqual(layout.items.length, 2, "palette does not duplicate a placed type");
-  layout = Hud.addItem(layout, "bogus-widget", HOST);
-  assert.strictEqual(layout.items.length, 2, "unknown types are never added");
-  layout = Hud.removeItem(layout, "contacts");
-  assert.deepStrictEqual(layout.items.map((row) => row.type), ["feed"]);
+  assert.strictEqual(layout.items.length, 3, "view-bound contacts repeat, feed never duplicates");
   layout = Hud.addItem(layout, "contacts", HOST);
-  assert.strictEqual(layout.items.length, 2, "removed type can be added back");
+  assert.strictEqual(layout.items.length, 3, "a second unbound contacts widget is refused");
+  layout = Hud.addItem(layout, "bogus-widget", HOST);
+  assert.strictEqual(layout.items.length, 3, "unknown types are never added");
+  layout = Hud.removeItem(layout, "contacts");
+  assert.deepStrictEqual(layout.items.map((row) => row.type), ["feed", "contacts"],
+    "remove drops one widget at a time");
+  layout = Hud.addItem(layout, "contacts", HOST, { viewId: "watch" });
+  assert.strictEqual(layout.items.length, 3, "removed widget can be added back");
 }
 
 // ─── layout survives resolution changes: fractions of the host ───
@@ -187,8 +193,8 @@ assert.ok(ingameHudJs.includes("native.setHudEditor(false)"),
 assert.ok(!ingameHudHtml.includes("id=\"hud-catalog\""), "the old catalog aside is gone");
 assert.ok(!ingameHudHtml.includes("id=\"add-contacts\""), "the old add-contacts button is gone");
 assert.ok(!ingameHudHtml.includes("id=\"add-feed\""), "the old add-feed button is gone");
-assert.ok(ingameHudJs.includes("onAddWidget: (type) => addType(type)"),
-  "the panel add callback drives addType");
+assert.ok(ingameHudJs.includes("onAddWidget: (type, opts) => addType(type, opts)"),
+  "the panel add callback drives addType with options");
 assert.ok(ingameHudJs.includes("onRemoveWidget: (type) => removeType(type)"),
   "the panel remove callback drives removeType");
 assert.ok(ingameHudJs.includes("function removeType(type)"),

@@ -34,6 +34,15 @@
   const NAME_TAG_CLASS = "hud-names-tag";
   const HOST_MARGIN_PX = 4;
 
+  // Issue : the small stance marker reuses the overlay's existing
+  // tone colours (bad red, good green, neutral cyan-blue) as seen in
+  // name-tags.css; only a valid observed stance draws a dot.
+  const STANCE_MARKER_CLASS = Object.freeze({
+    hostile: "hud-names-stance-hostile",
+    ally: "hud-names-stance-ally",
+    neutral: "hud-names-stance-neutral",
+  });
+
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
   }
@@ -165,7 +174,7 @@
     }[ch]));
   }
 
-  function tagHtml(name, placed, hostile) {
+  function tagHtml(name, placed, hostile, stanceMarker) {
     const info = placed.lines.length
       ? `<div class="hud-names-info" style="left:${placed.blockLeft - placed.left}px;top:${placed.blockTop - placed.top}px;max-width:${placed.blockLineWidth}px">`
         + placed.lines.map((l) => lineHtml(l)).join("")
@@ -174,8 +183,15 @@
     // 0.1.138 (OPT-138-16): a hostile target keeps the red outline
     // (name-tags.css .is-hostile); the flag comes from the contact row.
     const cls = hostile ? `${NAME_TAG_CLASS} is-hostile` : NAME_TAG_CLASS;
+    // Issue : the small stance marker (off by default, per type):
+    // a small coloured dot next to the name from the observed plate
+    // stance, reusing the overlay's existing tone colours.
+    const marker = stanceMarker && STANCE_MARKER_CLASS[stanceMarker]
+      ? `<span class="hud-names-stance ${STANCE_MARKER_CLASS[stanceMarker]}" aria-hidden="true"></span>`
+      : "";
     return `<div class="${cls}" style="left:${placed.left}px;top:${placed.top}px">`
       + `<div class="hud-names-name">${escapeHtml(name)}</div>`
+      + marker
       + info
       + `</div>`;
   }
@@ -252,7 +268,13 @@
       const name = String(tag.display || tag.handle || "").trim();
       if (!name) continue;
       const placed = layoutTag({ tag, type: typeId, cfg, host, lines: Array.isArray(tag.info) ? tag.info : [] });
-      html.push(tagHtml(name, placed, tag.hostile === true));
+      // Issue : the stance marker is a per-type option, off by
+      // default; it only draws when the tag carries a valid observed
+      // stance (the reader's local lookup).
+      const stanceMarker = cfg.stanceMarker === true && tag.plateStance && STANCE_MARKER_CLASS[tag.plateStance]
+        ? tag.plateStance
+        : null;
+      html.push(tagHtml(name, placed, tag.hostile === true, stanceMarker));
       drawn += 1;
     }
     layer.innerHTML = html.join("");
@@ -263,6 +285,7 @@
     layoutTag,
     render,
     NAME_TAG_CLASS,
+    STANCE_MARKER_CLASS,
     escapeHtml,
     repConfidenceKind,
   };

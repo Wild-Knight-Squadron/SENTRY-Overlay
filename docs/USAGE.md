@@ -2,7 +2,7 @@
 
 ## Install (Windows)
 
-1. Open **Releases** in the public SENTRY-Overlay repository and download the Windows ZIP for the published build you want. This guide describes 0.1.141.
+1. Open **Releases** in the public SENTRY-Overlay repository and download the Windows ZIP for the published build you want. This guide describes 0.1.143.
 2. Unzip to a folder you control (for example `Documents\SENTRY Overlay`).
 3. Run `SENTRY Overlay.exe`.
 4. If SmartScreen warns about an unsigned build, verify the source and compare the archive with the release checksum before running it.
@@ -46,6 +46,8 @@ Use **Find** or **Ctrl+F** to jump to a setting. A wide drawer shows all categor
 | SENTRY | Data & Privacy | Review sharing, uploads and data controls. |
 | SENTRY | Updates | Check for updates or choose a channel and release. |
 | SENTRY | About & support | Read notices, send diagnostic logs or expand the reset controls. |
+
+Share pickers only offer Share Groups you can actually share into. Groups closed to you by their owner, or groups you have ignored, never appear in the Share Group dropdown, the typeahead fields, the instant suggestions or the default selection; existing shares you already set are never cleared by this. Mentions can still name any group.
 
 **Roster & ships** and **In-flight lists** share preferences with the control panel. Switching the desktop to a saved view uses its filters and fields. Choose **All contacts** to change desktop grouping again. Use **Views** to edit filters and **In flight** to order fields. The **Contact table** page changes the detailed grid separately.
 
@@ -131,6 +133,8 @@ Each type draws these fields, in the order stored for that type (a field with no
 
 The info block sits to the right of the name, or to the left if there is no room. Stacked layout is one line per field; inline joins them with a middle dot.
 
+**Stance** is an optional field (off by default for every type). It shows the stance observed from the nameplate's text colour: a red plate reads **Hostile**, green reads **Ally**, white reads **Neutral**. If the colour cannot be read — the plate is off-screen, too small, blurred or an ambiguous colour — no stance is shown for that name; the field is simply skipped, and the last readable colour is kept while the plate stays held, so the stance does not flicker. The observed stance is kept only in memory on this computer, keyed by the confirmed handle, and is cleared when the name reader stops. It is never uploaded, shared or stored. A separate off-by-default option per type adds a small stance marker beside the name, using the existing Overlay tone colours.
+
 In config mode the overlay also draws four sample names so you can see the current settings before a real tag appears: SynthPilotA (Global chat), SynthPilotB (Party), SynthTarget (Target), SynthNearby (Nearby names). A type that is off (or Show name tags off) is dimmed with **off**. Samples are made up, never stored, and never sent. Play mode has no samples; real tags still draw in config mode.
 
 ## Update channel
@@ -187,9 +191,9 @@ Options → About & support → Reset this installation → **Factory default**.
 
 **Debug uploads are separate.** If you use **Add debug notes**, the optional Game.log upload can include notes and screenshot crops showing names and chat. You can preview each crop and remove any you do not want to send.
 
-The reader is experimental. 3D world nameplates, motion blur, and tiny HUD text will be missed or misread. Prefer the search box when you need a reliable brief. On the IRIS engine the world pass reads each detected nameplate on its own and only accepts plausible handle-shaped results; a name you already see stays on the tag while the plate is still there, single-character misreads settle to a majority reading before a tag is drawn, and a hard-to-read plate keeps re-reading at a bounded pace instead of flickering. This behavior is ported from the SENTRY HUD reader (SENTRY-HUD-Source).
+The reader is experimental. 3D world nameplates, motion blur, and tiny HUD text will be missed or misread. Prefer the search box when you need a reliable brief. On the IRIS engine the world pass reads each detected nameplate on its own and only accepts plausible handle-shaped results; a name wrapped onto two lines is also read as one joined strip across the whole plate, so it is drawn as a single handle instead of two fragments, and a joined read only wins when it is at least as confident as the best single line. A name you already see stays on the tag while the plate is still there, single-character misreads settle to a majority reading before a tag is drawn, and a hard-to-read plate keeps re-reading at a bounded pace instead of flickering. This behavior is ported from the SENTRY HUD reader (SENTRY-HUD-Source).
 
-Scanning slows down on its own when the captured window is not in front or the picture is not changing, and chat crops on ultrawide screens are downscaled before OCR. Debug screenshots (opt-in) are rate-limited and capped.
+Scanning slows down on its own when the captured window is not in front or the picture is not changing, and chat crops on ultrawide screens are downscaled before OCR. On the IRIS engine with the game focused, the reader also runs a cheap whole-frame change check about every second, so a newly appeared nameplate gets its first read within about a second even while the rest of the picture is steady; a plate you can see but the reader cannot read yet keeps retrying at a fixed pace instead of dropping out, and a plate the reader has seen but not yet confirmed keeps being re-read on a steady picture until it confirms or goes stale. Debug screenshots (opt-in) are rate-limited and capped.
 
 ## NAVCOM-ID
 

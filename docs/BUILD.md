@@ -1,4 +1,4 @@
-# Building SENTRY Overlay 0.1.141
+# Building SENTRY Overlay 0.1.143
 
 Use the staged checkout for a candidate build. For an existing release, use its exact revision or the automatic source archive on the release page. See [Release preparation](RELEASE.md).
 

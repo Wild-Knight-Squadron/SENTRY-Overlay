@@ -56,6 +56,41 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
   const players = new Map();
   const ships = new Map();
   const actorToHandle = new Map();
+  // (SENTRY-Overlay-Source): the observed nameplate stance per confirmed
+  // handle, from the local name-reader colour lookup. In-memory only: never
+  // written to contacts.json, never forwarded with shared intel, and cleared
+  // when the reader stops (the reader reports the stop with recordStances([])).
+  const plateStances = new Map();
+  function cleanPlateStance(value) {
+    return value === "hostile" || value === "ally" || value === "neutral" ? value : null;
+  }
+  function recordStances(items) {
+    // An empty (or missing) list is the reader-stop signal: it clears every
+    // held stance. A non-empty list stamps/clears the listed handles only.
+    if (!Array.isArray(items) || items.length === 0) {
+      if (plateStances.size === 0) return false;
+      plateStances.clear();
+      persist();
+      return true;
+    }
+    let changed = false;
+    for (const raw of Array.isArray(items) ? items : []) {
+      const handle = String((raw && raw.handle) || "").trim();
+      if (!handle) continue;
+      const stance = cleanPlateStance(raw && raw.plateStance);
+      const key = handle.toLowerCase();
+      if (stance) {
+        if (plateStances.get(key) !== stance) {
+          plateStances.set(key, stance);
+          changed = true;
+        }
+      } else if (plateStances.delete(key)) {
+        changed = true;
+      }
+    }
+    if (changed) persist();
+    return changed;
+  }
   // Session only. Store both directions independently of the saved link
   // graph. Never refresh control evidence on an ordinary hull sighting.
   const control = new Map();
@@ -223,6 +258,9 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
       ships.clear();
       actorToHandle.clear();
       partyEntities.clear();
+      // : a stance row saved by an older build is never restored; the
+      // stance lookup is reader-session state only.
+      plateStances.clear();
       for (const row of list) {
         if (row && row.kind === "ship" && row.entityId) {
           ships.set(String(row.entityId), row);
@@ -288,6 +326,7 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
       players.clear();
       ships.clear();
       observer = emptyObserver();
+      plateStances.clear();
     }
   }
 
@@ -1250,6 +1289,11 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
 
   function decorateRow(row) {
     const next = { ...(row || {}) };
+    // : the locally observed nameplate stance joins the row for the
+    // roster only (hostile/ally/neutral; unknown stays null). It is never
+    // persisted and never part of any upload.
+    const stance = plateStances.get(String(next.handle || "").trim().toLowerCase());
+    next.plateStance = stance || null;
     const linkSource = (handle, id) => {
       const meta = assocMeta.get(assocKeyOf(handle, id));
       return { handle, entityId: id, source: meta?.channelLink ? "Channel" : isSharedOwner(meta?.owner) ? "Shared" : "Manual" };
@@ -1545,6 +1589,18 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
       const handle = String(item.handle || "").trim();
       if (!handle) continue;
       const origin = ContactOrigin.clean([item.origin])[0] || "hud";
+      // : the reader may carry the observed nameplate stance; a valid one
+      // joins the local in-memory stance lookup (never persisted, never
+      // uploaded). Junk or absent leaves any held stance untouched; the
+      // reader stop reports every stop with recordStances([]) to clear it.
+      const stance = cleanPlateStance(item.plateStance);
+      if (stance) {
+        const key = handle.toLowerCase();
+        if (plateStances.get(key) !== stance) {
+          plateStances.set(key, stance);
+          changed = true;
+        }
+      }
       bumpPlayer(handle, at, { lastEvent: "reader", sources: { [src]: at }, provTag: ContactOrigin.tag(origin) });
       changed = true;
     }
@@ -2155,6 +2211,8 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
     dismissed.clear();
     hitLedger.clear();
     pinned.clear();
+    // : the stance lookup is reader-session state; a book clear drops it.
+    plateStances.clear();
     observer = emptyObserver();
     localHandle = "";
     persist();
@@ -2443,7 +2501,7 @@ function createContactBook({ userData, persistDebounceMs = 0, canPersist = null 
     handleForGeid,
     identityStats,
     geidSeenCount: () => geidSeen.size,
-    flush, list, seen, ingest, ingestAndExplain, seedShardFromLiveHistory, isShareOnly, classIsShareSourced, telemetrySnapshot, shownList, clear, prune, load, ignoreKey, dismissKey, evidenceFor, togglePin, isPinned, setOptions,
+    flush, list, seen, recordStances, ingest, ingestAndExplain, seedShardFromLiveHistory, isShareOnly, classIsShareSourced, telemetrySnapshot, shownList, clear, prune, load, ignoreKey, dismissKey, evidenceFor, togglePin, isPinned, setOptions,
     associate: rememberAssoc,
     unmapHandle,
     unmapHandleFromShip,

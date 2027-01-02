@@ -83,7 +83,8 @@ holes in the control panel.
 
 Today the overlay is an opt-in beta grid (`ingame-hud.html` +
 `hud-layout.js`) with two widget types: a compact **contacts** chip stack
-and an **intel feed** toast stack. The target is a Discord-style overlay
+and an **intel feed** toast stack. The intel feed stays limited to one
+widget; the contacts type can be placed more than once (see below). The target is a Discord-style overlay
 grid: a locked play mode that never steals the mouse, and a config mode
 for arranging widgets.
 
@@ -91,8 +92,8 @@ for arranging widgets.
 
 | Widget (on the game) | Source in the control panel | Notes |
 | --- | --- | --- |
-| Contacts strip | Contacts tab | Compact, click-through in play mode |
-| Intel feed toasts | Events / intel feed | Already fade on a timer |
+| Contacts strip | Contacts tab | Compact, click-through in play mode. The original widget keeps the legacy `contacts` id; extra contacts widgets are bound to saved views (below) |
+| Intel feed toasts | Events / intel feed | Already fade on a timer; one feed widget only |
 | (Later) Search peek, party, battle, data status | Matching tabs | Add only when layout, opacity, and persistence are in place |
 | Name-reader tags | Reader chip + capture HUD | Stay on the reader HUD until a dedicated follow-up |
 
@@ -132,6 +133,39 @@ Config mode already exists and should be kept, then extended.
   Configuration** tab. Settings are shared. The old small catalog box is
   gone; widget add/remove lives in the panel's **Widgets** section
   (**Contact chips**, **Intel feed**).
+- **Multiple contact widgets (ticket #376, model and migration).** The layout
+  may hold several `type: "contacts"` widgets, each with its own unique id,
+  position, size and settings. Every extra widget is bound to one saved view
+  through `viewId`; the view (name, scope, nested filters, cross-view rule,
+  ordered fields, sort and row limit) comes from the existing
+  `contactWorkspace.views` book and the widget renders through the same
+  `ContactViews.selectIn()` path as the fixed left/right stacks. A widget may
+  carry an optional custom name (`name`) only when it is unbound; bound
+  widgets are named by their view. Each saved view can be bound by at most
+  one widget: an invalid or already-bound `viewId` marks the widget
+  `viewState: "unresolved"`, which renders an empty list with a config-mode
+  warning and never falls back to the main list. The widget set is identical
+  on every monitor while positions and sizes stay per monitor; adding or
+  removing a widget updates the fallback `hudLayout` and every keyed layout
+  (`HudLayout.syncWidgetSet`), and a newly seen monitor receives every
+  existing widget. A legacy saved view can be converted into an independent
+  widget (`HudLayout.convertViewToWidget`); a converted view renders only in
+  its own widget and is dropped from the fixed stacks. Migration keeps 0.1.141
+  layouts unchanged: no saved view is converted automatically, and side
+  stacks keep rendering with the original `contacts` widget as anchor; if
+  that widget was removed, the side stacks stay hidden.
+
+  Structural changes (add, remove, rebind, convert, rename - including
+  removing every widget) write through the real persistence path: the
+  current monitor's keyed layout AND the fallback `hudLayout` are updated,
+  every other keyed layout is synced to the same widget set (each monitor
+  keeps its own boxes), and a newly seen monitor starts from the newest
+  known widget set (`HudLayout.pickWidgetLayout`) with every binding,
+  custom name and setting intact - only the boxes are recomputed. An
+  intentionally emptied layout stays empty everywhere. Plain moves and
+  resizes touch only the current monitor's key. Re-adding a removed
+  single-instance widget (the Intel feed) restores its legacy preset id;
+  the contacts widgets keep their unique generated ids.
 - **Name tags.** Drawn at the detected name, never interactive. Types
   (Global chat, Party, Target, Nearby names) have their own on/off and
   stored fields (main org, extra orgs, intel tags, reputation, org

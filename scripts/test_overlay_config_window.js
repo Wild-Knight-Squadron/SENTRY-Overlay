@@ -374,26 +374,32 @@ assert.ok(!css.includes(".ingame-hud-catalog"), "the catalog styles are gone");
   layout = Hud.addItem(layout, "contacts", HOST);
   layout = Hud.addItem(layout, "feed", HOST);
   assert.strictEqual(layout.items.length, 2, "the layout path adds both widget types");
-  layout = Hud.addItem(layout, "contacts", HOST);
-  assert.strictEqual(layout.items.length, 2, "add never duplicates a placed type");
+  // : contacts repeat only as view-bound widgets (review finding 6:
+  // a second UNBOUND widget would duplicate the main list); the feed never
+  // duplicates.
+  layout = Hud.addItem(layout, "contacts", HOST, { viewId: "party" });
+  layout = Hud.addItem(layout, "feed", HOST);
+  assert.strictEqual(layout.items.length, 3, "view-bound contacts repeat, feed never duplicates");
   const contacts = layout.items.find((row) => row.type === "contacts");
   layout = Hud.removeItem(layout, contacts.id);
-  assert.deepStrictEqual(layout.items.map((row) => row.type), ["feed"],
-    "remove drops the widget like the old remove button");
+  assert.deepStrictEqual(layout.items.map((row) => row.type), ["feed", "contacts"],
+    "remove drops one widget like the old remove button");
 
   // The renderer wiring: the mount callbacks call addType/removeType.
-  assert.ok(ingameHudJs.includes("onAddWidget: (type) => addType(type)"),
-    "the panel add callback is wired to addType");
+  assert.ok(ingameHudJs.includes("onAddWidget: (type, opts) => addType(type, opts)"),
+    "the panel add callback is wired to addType with options");
   assert.ok(ingameHudJs.includes("onRemoveWidget: (type) => removeType(type)"),
     "the panel remove callback is wired to removeType");
   assert.ok(ingameHudJs.includes("function removeType(type)"),
     "removeType exists");
   const removeTypeSrc = sliceFn("removeType");
   assert.ok(removeTypeSrc.includes("Hud.removeItem"), "removeType uses the layout removeItem");
-  assert.ok(removeTypeSrc.includes("persistLayout()"), "removeType persists the layout");
+  assert.ok(removeTypeSrc.includes("persistLayout({ structural: true })"),
+    "removeType persists the layout as a structural change");
   const addTypeSrc = sliceFn("addType");
   assert.ok(addTypeSrc.includes("Hud.addItem"), "addType uses the layout addItem");
-  assert.ok(addTypeSrc.includes("persistLayout()"), "addType persists the layout");
+  assert.ok(addTypeSrc.includes("persistLayout({ structural: true })"),
+    "addType persists the layout as a structural change");
 
   // The panel component honors the mount options: a widgets add patch
   // fires onAddWidget with the type id.
